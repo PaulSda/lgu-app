@@ -363,6 +363,8 @@ const ENV = window.SWIPE_ENV || {env:"test",mode:"simulation",source:"demo",labe
 const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id), photos:(a.photos && a.photos.length) ? a.photos : (a.photo ? [a.photo] : [])}));
 const MEMBRES = window.SWIPE_MEMBRES || [];
 const PAR_ID = Object.fromEntries(ADRESSES.map(a => [a.id, a]));
+// Avec des paquets de photos, on n'affiche que les photos déjà arrivées (jamais de case vide)
+const vues = a => window.SWIPE_BUNDLES ? a.photos.filter(p => /^(data:|blob:|https?:)/.test(p)) : a.photos;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COULEURS = ["#FFCE18","#00DEB5","#FF99B3","#6EA5FF","#FF7A1A","#c9a7ff"];
@@ -509,7 +511,7 @@ let toastT;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2800); }
 function show(id, on=true){ $(id).hidden = !on; }
 function sousTitre(a){ return [a.categorie, a.ville].filter(Boolean).join(" · "); }
-function vignette(a){ return a.photos[0] ? `style="background-image:url('${esc(a.photos[0])}')"` : `style="background:${couleur(a.categorie)}"`; }
+function vignette(a){ const p = vues(a)[0]; return p ? `style="background-image:url('${esc(p)}')"` : `style="background:${couleur(a.categorie)}"`; }
 // Photo choisie par la personne : recadrée en carré 240 px, telle quelle (pas de filtre)
 function lirePhoto(file){
   return new Promise((ok, ko) => {
@@ -597,7 +599,7 @@ function melanger(t){ let g = Date.now() % 9973 + 1; for (let i=t.length-1;i>0;i
 const nomInsta = i => String(i).replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//,"").replace(/[/?].*$/,"");
 
 function htmlCarte(a, fond=false){
-  const autres = DB.ouiDe(a.id).length, ph = a.photos;
+  const autres = DB.ouiDe(a.id).length, ph = vues(a);
   const ligne = [a.prix && `<span>${esc(a.prix)}</span>`, a.note && `<span>★ ${esc(String(a.note).replace(".",","))}${a.avis?` <small style="font-weight:500">(${Number(a.avis).toLocaleString("fr-FR")} avis)</small>`:""}</span>`, a.ville && `<span>📍 ${esc(a.ville)}</span>`].filter(Boolean).join("");
   const maps = a.maps || (a.adresse ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a.nom + " " + a.adresse) : "");
   return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}" data-i="0">
@@ -618,9 +620,10 @@ function htmlCarte(a, fond=false){
 }
 // Touche à gauche / à droite de la photo = photo précédente / suivante
 function photoSuivante(carte, sens){
-  const a = PAR_ID[carte.dataset.id]; if (!a || a.photos.length < 2) return;
-  const i = (Number(carte.dataset.i) + sens + a.photos.length) % a.photos.length;
-  carte.dataset.i = i; carte.querySelector(".photo").style.backgroundImage = `url('${a.photos[i]}')`;
+  const a = PAR_ID[carte.dataset.id], ph = a ? vues(a) : []; if (ph.length < 2) return;
+  const i = (Number(carte.dataset.i) + sens + ph.length) % ph.length;
+  carte.dataset.i = i; carte.querySelector(".photo").style.backgroundImage = `url('${ph[i]}')`;
+  const dots = carte.querySelector(".dots"); if (dots && dots.children.length !== ph.length) dots.innerHTML = ph.map(()=>"<i></i>").join("");
   carte.querySelectorAll(".dots i").forEach((d,k) => d.classList.toggle("on", k===i));
 }
 function rendrePile(){
@@ -636,7 +639,7 @@ function rendrePile(){
     const top = cartes[cartes.length-1];
     activerGeste(top, decider, (e) => { const r = top.querySelector(".photo").getBoundingClientRect(); if (e.clientY <= r.bottom) photoSuivante(top, e.clientX < r.left + r.width/2 ? -1 : 1); });
     // précharge les photos suivantes
-    pile.slice(0,4).forEach(a => a.photos.forEach(p => { const i = new Image(); i.src = p; }));
+    pile.slice(0,4).forEach(a => vues(a).forEach(p => { const i = new Image(); i.src = p; }));
   }
   const att = DB.enAttente().length;
   $("#cpt").textContent = pile.length ? `${pile.length} à swiper` : "";
@@ -852,7 +855,7 @@ async function captureMatch(a, autres, sansImages=false){
   g.save(); g.translate(W/2, 270); g.rotate(-0.07);
   g.font = "400 150px 'You Rock', 'LGU Sans', sans-serif"; g.fillStyle = "#EE0001"; g.fillText("C'est un match !", 0, 10);
   g.fillStyle = "#FFCE18"; g.fillText("C'est un match !", 0, 0); g.restore();
-  const [imMoi, imAutre, img] = sansImages ? [null,null,null] : await Promise.all([chargerImage(moi.photo), chargerImage(autres[0].photo), chargerImage(a.photos[0])]);
+  const [imMoi, imAutre, img] = sansImages ? [null,null,null] : await Promise.all([chargerImage(moi.photo), chargerImage(autres[0].photo), chargerImage(vues(a)[0])]);
   const rondAv = (x, y, u, im, rot) => { g.save(); g.translate(x,y); g.rotate(rot); g.beginPath(); g.arc(0,0,120,0,7); g.fillStyle = couleur(u.prenom); g.fill();
     if (im) { g.save(); g.clip(); const s = Math.min(im.width, im.height); g.drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, -120, -120, 240, 240); g.restore(); }
     else { g.fillStyle = INK; g.font = "900 italic 120px 'LGU Sans', sans-serif"; g.textBaseline = "middle"; g.fillText(initiale(u.prenom), 0, 8); g.textBaseline = "alphabetic"; }
@@ -894,7 +897,7 @@ function ouvrirRecap(reprise=false){ rendreRecap(reprise); show("#recap"); }
 function rendreRecap(reprise){
   const liste = DB.enAttente(), n = liste.length;
   const bloc = (titre, vs) => vs.length ? `<div class="titre-sec" style="font-size:19px;margin-top:10px">${titre} · ${vs.length}</div>` + vs.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${a.photos.length?"":esc(a.categorie||"")}</span>
+      <span class="vign" ${vignette(a)}>${vues(a).length?"":esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
         ${autres.length?`<div class="chips"><span class="chip jaune">❤ avec ${esc(autres.map(u=>u.prenom).join(", "))}</span></div>`:""}</div>
       <button class="rond petit non" data-retirer="${esc(v.aid)}" aria-label="Retirer" style="width:40px;height:40px">${ICONES.non}</button></div>`; }).join("") : "";
@@ -940,7 +943,7 @@ function rendreMes(){
     <p class="desc">Toutes tes décisions. Tu peux changer d'avis quand tu veux.</p>
     <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${NOMS[k]} · ${nb(k)}</button>`).join("")}</div>
     ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${a.photos.length?"":esc(a.categorie||"")}</span>
+      <span class="vign" ${vignette(a)}>${vues(a).length?"":esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
         <div class="chips">${v.v==="oui" ? `<span class="chip">${v.type==="tester"?"👀 À tester":"✅ Je connais"}</span><span class="chip ${v.ok?"vert":""}">${v.ok?"Accepté":"⏳ À confirmer"}</span>` : ""}${autres.length ? `<span class="chip jaune">❤ aussi ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : ""}</div></div>
       <div class="mini">${["oui","non","bof"].map(k => `<button class="${k} ${v.v===k?"on":""}" data-chg="${esc(v.aid)}" data-k="${k}" aria-label="${LIBELLE[k]}">${ICONES[k]}</button>`).join("")}</div></div>`; }).join("")
@@ -965,7 +968,7 @@ function majPastille(){ const n = DB.matchs().filter(m => m.avecMoi).length; con
 function rendreMatchs(){
   const M = DB.matchs(), avecMoi = M.filter(m => m.avecMoi), autres = M.filter(m => !m.avecMoi);
   const bloc = m => { const t = m.votes.filter(v=>v.type==="tester").length, k = m.votes.length - t; return `<div class="item">
-      <span class="vign" ${vignette(m.a)}>${m.a.photos.length?"":esc(m.a.categorie||"")}</span>
+      <span class="vign" ${vignette(m.a)}>${vues(m.a).length?"":esc(m.a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(m.a.nom)}</div><div class="s">${esc(sousTitre(m.a))}</div>
         <div class="chips"><span class="chip">${esc(m.membres.map(u => u.id===S.session ? "Toi" : u.prenom).join(", "))}</span>${k?`<span class="chip">✅ ${k}</span>`:""}${t?`<span class="chip">👀 ${t}</span>`:""}</div></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="nb">${m.membres.length}</span><span class="avatars">${m.membres.slice(0,3).map(u=>avatar(u)).join("")}</span></div></div>`; };
@@ -1011,7 +1014,8 @@ function rendreMoi(){
     try {
       const m = await (await fetch(f)).json();
       ADRESSES.forEach(a => { a.photos = a.photos.map(p => m[p] || p); });
-      if (!$("#main").hidden && vue === "swipe" && !occupe) rendrePile();
+      const top = $("#deck .card:not(.fond)"); if (top) { const a = PAR_ID[top.dataset.id], n = vues(a).length, d = top.querySelector(".dots");
+        if (n > 1) { if (!d) top.querySelector(".photo").insertAdjacentHTML("afterbegin", `<div class="dots">${vues(a).map((_,i)=>`<i class="${i==Number(top.dataset.i)?"on":""}"></i>`).join("")}</div>`); else if (d.children.length !== n) d.innerHTML = vues(a).map((_,i)=>`<i class="${i==Number(top.dataset.i)?"on":""}"></i>`).join(""); } }
     } catch(e){}
   }
 })();

@@ -81,8 +81,16 @@ if __name__ == '__main__':
         data = crm(sys.argv[2]); out = sys.argv[3]
         # photos regroupées en paquets JSON (chemin -> data URI) pour limiter le nombre de fichiers
         paquets, cur, taille, noms = [], {}, 0, []
+        from PIL import Image
+        import io
         for a in data:
-            for ph in a.get('photos') or []:
+            # 1re photo intégrée dans la page (affichage immédiat), les suivantes dans les paquets
+            if a.get('photos'):
+                f0 = os.path.join(out, a['photos'][0])
+                if os.path.exists(f0):
+                    im = Image.open(f0).convert('RGB'); im.thumbnail((460, 460)); buf = io.BytesIO(); im.save(buf, 'WEBP', quality=58)
+                    a['photos'][0] = 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()
+            for ph in (a.get('photos') or [])[1:]:
                 f = os.path.join(out, ph)
                 if os.path.exists(f):
                     cur[ph] = 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode(); taille += len(cur[ph])
