@@ -5,7 +5,7 @@
   python3 adresses/build.py apercu CHEMIN.json DOSSIER [andy.webp] -> DOSSIER/index.html (privé, simulation, échantillon CRM + photos)
 
 Mode « simulation » : comptes, swipes et statut « Accepté » restent dans le navigateur. Rien n'est écrit dans Supabase.
-Les données du CRM ne sont JAMAIS mises dans le dépôt (il est public via GitHub Pages).
+Lien Test : vraies fiches « En review » du CRM en clair (validé par Paul le 04/12/2026), photos servies par le stockage du CRM.
 """
 import base64, csv, json, os, sys
 
@@ -53,9 +53,19 @@ def demo():
             for i, r in enumerate(rows) if r['nom']]
 
 
+def allege(u):
+    # photos du stockage du CRM : version redimensionnée (≈130 Ko au lieu de ≈800 Ko)
+    if isinstance(u, str) and '/storage/v1/object/public/' in u:
+        return u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=640&quality=60'
+    return u
+
+
 def crm(path):
     keep = ('id', 'nom', 'categorie', 'ville', 'adresse', 'prix', 'note', 'avis', 'instagram', 'maps', 'photos')
-    return [dict({k: r.get(k) for k in keep}, statut='en_review') for r in json.load(open(path, encoding='utf-8'))]
+    rows = [dict({k: r.get(k) for k in keep}, statut='en_review') for r in json.load(open(path, encoding='utf-8'))]
+    for r in rows:
+        r['photos'] = [allege(u) for u in (r.get('photos') or [])]
+    return rows
 
 
 def build(env, data, source, label, out, membres_=None, paquets_=None):
@@ -74,7 +84,12 @@ def build(env, data, source, label, out, membres_=None, paquets_=None):
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'test'
     if what == 'test':
-        build('test', demo(), 'demo', 'TEST · SIMULATION · DÉMO', os.path.join(HERE, 'test', 'index.html'))
+        # test [CHEMIN.json] : avec un export du CRM (fiches « En review » + photos), sinon données de démo.
+        # 04/12/2026 : Paul a validé de mettre les vraies fiches « En review » en clair sur le lien Test (dépôt public).
+        if len(sys.argv) > 2:
+            build('test', crm(sys.argv[2]), 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(HERE, 'test', 'index.html'))
+        else:
+            build('test', demo(), 'demo', 'TEST · SIMULATION · DÉMO', os.path.join(HERE, 'test', 'index.html'))
     elif what == 'apercu':
         # apercu CHEMIN.json DOSSIER [photo_andy.webp] -> DOSSIER/index.html (les photos du JSON sont des chemins relatifs à DOSSIER)
         extra = {'andy': sys.argv[4]} if len(sys.argv) > 4 else None

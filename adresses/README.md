@@ -4,13 +4,15 @@ Appli séparée de l'appli LGU (dossier `adresses/`, ne touche ni `source/` ni l
 
 | Environnement | Lien | Données |
 |---|---|---|
-| **Test** | https://paulsda.github.io/lgu-app/adresses/test/ | démo (plaques.csv), **simulation** |
+| **Test** | https://paulsda.github.io/lgu-app/adresses/test/ | 288 fiches « En review » du CRM avec photos (`data/fiches-en-review.json`, en clair : validé par Paul le 04/12), **simulation** |
 | Aperçu privé | artifact claude.ai « Le Swipe Ultime (aperçu CRM) » | 100 fiches « En review » du CRM avec leurs photos (paquets photos-N.json), **simulation** |
 | Prod | pas encore (attend le branchement Supabase + le « go » de Paul) | — |
 
 ## Mode simulation (actuel)
 Comptes, swipes, matchs et statut « Accepté » sont stockés **dans le navigateur**. **Rien n'est écrit dans Supabase.**
-Membres simulés (Nora, Roch, Manon…) pour montrer les matchs. Les données du CRM ne vont **jamais** dans ce dépôt (public).
+Swipes des autres membres simulés pour montrer les matchs. Les fiches « En review » sont en clair dans le dépôt (public) : choix validé par Paul le 04/12/2026.
+Photos : servies par le stockage du CRM en version allégée (`/storage/v1/render/image/public/…?width=640`).
+Rafraîchir les fiches : export lecture seule du CRM → `data/fiches-en-review.json` → `python3 adresses/build.py test adresses/data/fiches-en-review.json`.
 
 ## Fichiers
 - `src/app.html` : toute l'appli (écrans, gestes, tuto, match + capture, récap, listes). Couche `DB` = simulation.
