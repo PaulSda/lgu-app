@@ -2,7 +2,7 @@
 """Construit « Le Swipe Ultime » (Tinder des adresses) à partir de adresses/src/app.html.
 
   python3 adresses/build.py test                     -> adresses/test/index.html  (GitHub Pages, simulation, données de démo)
-  python3 adresses/build.py apercu CHEMIN.json       -> build/swipe-apercu.html   (fichier privé, simulation, échantillon CRM)
+  python3 adresses/build.py apercu CHEMIN.json DOSSIER [andy.webp] -> DOSSIER/index.html (privé, simulation, échantillon CRM + photos)
 
 Mode « simulation » : comptes, swipes et statut « Accepté » restent dans le navigateur. Rien n'est écrit dans Supabase.
 Les données du CRM ne sont JAMAIS mises dans le dépôt (il est public via GitHub Pages).
@@ -24,6 +24,28 @@ def fonts_css():
     return '\n'.join(out)
 
 
+# Comptes = comptes du CRM (profils_admin) + membres de la bande de l'appli LGU. Photos : celles de l'appli LGU (ph_ puis tm_).
+# Aucune adresse e-mail ici (le dépôt est public).
+MEMBRES = [('adelie', 'Adélie', True), ('andy', 'Andy', True), ('aurelien', 'Aurélien', True), ('charlotte', 'Charlotte', True),
+           ('helena', 'Helena', True), ('maelia', 'Maélia', True), ('manon', 'Manon', True), ('nora', 'Nora', True), ('paul', 'Paul', True),
+           ('asya', 'Asya', False), ('betti', 'Betti', False), ('elodie', 'Elodie', False), ('ezechiel', 'Ezéchiel', False),
+           ('laura', 'Laura', False), ('marianne', 'Marianne', False), ('meriem', 'Meriem', False), ('roch', 'Roch', False)]
+
+
+def membres(extra_photos=None):
+    out = []
+    for mid, prenom, crm_ in MEMBRES:
+        photo = None
+        for pre in ('ph_', 'tm_'):
+            f = os.path.join(ROOT, 'source', 'img', pre + mid + '.webp')
+            if os.path.exists(f):
+                photo = 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode(); break
+        if extra_photos and mid in extra_photos:
+            photo = 'data:image/webp;base64,' + base64.b64encode(open(extra_photos[mid], 'rb').read()).decode()
+        out.append({'id': 'm-' + mid, 'prenom': prenom, 'crm': crm_, 'photo': photo})
+    return out
+
+
 def demo():
     rows = list(csv.DictReader(open(os.path.join(ROOT, 'source', 'data', 'plaques.csv'), encoding='utf-8')))
     return [{'id': 'demo-%d' % i, 'nom': r['nom'], 'categorie': r['categorie'], 'ville': r['ville'],
@@ -32,15 +54,16 @@ def demo():
 
 
 def crm(path):
-    keep = ('id', 'nom', 'categorie', 'ville', 'adresse', 'prix', 'note', 'avis', 'instagram', 'photo')
+    keep = ('id', 'nom', 'categorie', 'ville', 'adresse', 'prix', 'note', 'avis', 'instagram', 'maps', 'photos')
     return [dict({k: r.get(k) for k in keep}, statut='en_review') for r in json.load(open(path, encoding='utf-8'))]
 
 
-def build(env, data, source, label, out):
+def build(env, data, source, label, out, membres_=None):
     html = open(os.path.join(HERE, 'src', 'app.html'), encoding='utf-8').read()
     envjs = 'window.SWIPE_ENV=' + json.dumps({'env': env, 'mode': 'simulation', 'source': source, 'label': label}, ensure_ascii=False) + ';'
     datajs = 'window.SWIPE_DATA=' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + ';'
-    for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', envjs), ('/*%%DATA%%*/', datajs)):
+    membresjs = 'window.SWIPE_MEMBRES=' + json.dumps(membres_ or membres(), ensure_ascii=False) + ';'
+    for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', envjs), ('/*%%DATA%%*/', datajs), ('/*%%MEMBRES%%*/', membresjs)):
         assert html.count(tag) == 1, tag
         html = html.replace(tag, val)
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -53,6 +76,8 @@ if __name__ == '__main__':
     if what == 'test':
         build('test', demo(), 'demo', 'TEST · SIMULATION · DÉMO', os.path.join(HERE, 'test', 'index.html'))
     elif what == 'apercu':
-        build('test', crm(sys.argv[2]), 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(ROOT, 'build', 'swipe-apercu.html'))
+        # apercu CHEMIN.json DOSSIER [photo_andy.webp] -> DOSSIER/index.html (les photos du JSON sont des chemins relatifs à DOSSIER)
+        extra = {'andy': sys.argv[4]} if len(sys.argv) > 4 else None
+        build('test', crm(sys.argv[2]), 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(sys.argv[3], 'index.html'), membres(extra))
     else:
         sys.exit('usage : build.py test | apercu CHEMIN.json')

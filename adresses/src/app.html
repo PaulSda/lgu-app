@@ -188,6 +188,32 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
   padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;max-width:88%;text-align:center;transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+/* Membres (connexion) */
+.membres{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;margin-bottom:14px}
+.membre{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:12px;border:2px solid transparent;font-weight:800;font-size:12.5px}
+.membre .av{width:54px;height:54px;font-size:22px;margin:0}
+.membre.on{border-color:var(--ink);background:var(--jaune)}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.qui{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:800}
+.qui .av{width:40px;height:40px;margin:0}
+.photo-choix{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.photo-choix .av{width:52px;height:52px;margin:0;font-size:20px}
+/* Carrousel de photos */
+.card .dots{position:absolute;left:10px;right:10px;top:7px;display:flex;gap:4px;z-index:2}
+.card .dots i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.45)}
+.card .dots i.on{background:#fff}
+.card .photo .cat{top:18px}.card .photo .deja{top:18px}
+.card .maps{align-self:flex-start;margin-top:2px;font-size:12.5px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:3px 10px;background:#fff;color:var(--ink);text-decoration:none}
+/* Choix après un swipe à droite */
+#choix{justify-content:flex-end;background:rgba(22,19,14,.55)}
+#choix .feuille{background:var(--papier);border-top:var(--bw) solid var(--ink);border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:12px;animation:monte .25s both}
+#choix .feuille .h1{font-size:24px}
+#choix .gros-choix{display:flex;align-items:center;gap:14px;min-height:66px;padding:10px 16px;border:var(--bw) solid var(--ink);border-radius:var(--r);box-shadow:var(--sh);text-align:left;font-weight:900;font-style:italic;font-size:19px}
+#choix .gros-choix small{display:block;font-style:normal;font-weight:500;font-size:13px}
+#choix .gros-choix .e{font-size:30px;font-style:normal}
+.attente{background:var(--jaune);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700;font-size:14px}
+.attente .btn{min-height:38px;font-size:14px;padding:0 12px;margin-left:auto;box-shadow:0 3px 0 var(--ink)}
+
 /* Bandeau TEST : on décale les hauts d'écran pour qu'il ne chevauche rien */
 #app.avec-env header.top{padding-top:calc(env(safe-area-inset-top) + 30px)}
 #app.avec-env #auth{padding-top:calc(env(safe-area-inset-top) + 44px)}
@@ -200,7 +226,7 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
   header.top .t{font-size:19px}
   .actions{padding:8px 16px 6px;gap:10px}
   .rond{width:48px;height:48px}.rond svg{width:22px;height:22px}.rond.petit{width:40px;height:40px}
-  .card .nom{font-size:21px}.card .infos{padding:8px 12px 10px;gap:3px}.card .adr,.card .insta{display:none}
+  .card .nom{font-size:19px}.card .infos{padding:6px 12px 8px;gap:2px}.card .adr,.card .insta,.card .maps{display:none}.card .ligne{font-size:12px}.card .photo{min-height:90px}
   .compteur{padding-bottom:3px}
   nav.bas button{padding:4px 0 2px}nav.bas button svg{width:20px;height:20px}
   #tuto .h1{font-size:26px}.scene{width:150px;height:180px}#tuto p{font-size:14px}
@@ -222,9 +248,12 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <div class="panel">
       <div class="tabs"><button data-mode="in" class="on">Connexion</button><button data-mode="up">Inscription</button></div>
       <form id="authForm" novalidate>
+        <div id="blocMembres"><div class="champ"><label>C'est qui ?</label></div><div class="membres" id="membres"></div></div>
+        <div class="qui" id="quiChoisi" hidden></div>
         <div class="champ" id="chPrenom" hidden><label for="fPrenom">Prénom</label><input id="fPrenom" autocomplete="given-name" maxlength="30"></div>
-        <div class="champ"><label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="email" inputmode="email"></div>
-        <div class="champ" id="chMdp"><label for="fMdp">Mot de passe</label><input id="fMdp" type="password" autocomplete="current-password"></div>
+        <div class="champ" id="chEmail" hidden><label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="email" inputmode="email"></div>
+        <div class="photo-choix" id="chPhoto" hidden><span class="av" id="photoApercu">?</span><label class="lien" for="fPhoto" style="cursor:pointer">Ajouter ma photo (facultatif)</label><input id="fPhoto" type="file" accept="image/*" hidden></div>
+        <div class="champ" id="chMdp"><label for="fMdp" id="lblMdp">Mot de passe</label><input id="fMdp" type="password" autocomplete="current-password"></div>
         <div class="err" id="authErr"></div>
         <button class="btn full" id="authGo" type="submit">Je me connecte</button>
       </form>
@@ -304,12 +333,24 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <div class="bas-fixe" style="background:transparent"><a class="btn full" id="captureDl" download="match-swipe-ultime.png">Télécharger</a><button class="btn blanc full" id="captureFermer">Fermer</button></div>
   </section>
 
+  <!-- CHOIX après un swipe à droite -->
+  <section class="over" id="choix" hidden>
+    <div class="feuille">
+      <div class="px" style="font-size:10px" id="choixNom"></div>
+      <div class="h1">Tu valides parce que…</div>
+      <button class="gros-choix" data-type="connais" style="background:var(--vert);color:#fff"><span class="e">✅</span><span>Je connais, je valide<small>J'y suis allé, c'est bon</small></span></button>
+      <button class="gros-choix" data-type="tester" style="background:var(--jaune)"><span class="e">👀</span><span>Je veux tester<small>Ça me donne envie</small></span></button>
+      <button class="lien" data-type="" style="align-self:center;margin-top:4px">Annuler</button>
+    </div>
+  </section>
+
   <div id="toast"></div>
 </div>
 
 <script>
 /*%%ENV%%*/
 /*%%DATA%%*/
+/*%%MEMBRES%%*/
 </script>
 <script>
 "use strict";
@@ -319,18 +360,22 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
    Rien n'est jamais écrit dans Supabase dans ce mode.
    ===================================================================== */
 const ENV = window.SWIPE_ENV || {env:"test",mode:"simulation",source:"demo",label:"TEST · SIMULATION"};
-const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id)}));
+const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id), photos:(a.photos && a.photos.length) ? a.photos : (a.photo ? [a.photo] : [])}));
+const MEMBRES = window.SWIPE_MEMBRES || [];
 const PAR_ID = Object.fromEntries(ADRESSES.map(a => [a.id, a]));
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COULEURS = ["#FFCE18","#00DEB5","#FF99B3","#6EA5FF","#FF7A1A","#c9a7ff"];
 const couleur = s => COULEURS[[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7) % COULEURS.length];
 const initiale = p => (String(p||"?").trim()[0]||"?").toUpperCase();
-const avatar = (p, cls="") => `<span class="av ${cls}" style="background:${couleur(p)}">${esc(initiale(p))}</span>`;
+// u = un membre {prenom, photo} ou un simple prénom
+const avatar = (u, cls="") => { if (typeof u === "string") u = {prenom:u};
+  return `<span class="av ${cls}" style="background:${couleur(u.prenom)}">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initiale(u.prenom))}</span>`; };
 const LIBELLE = {oui:"Validée", non:"Refusée", bof:"Pas d'avis"};
+const TYPE = {connais:"Je connais", tester:"À tester"};
 
 /* ---------------- Stockage local (protégé : certains navigateurs le refusent) ---------------- */
-const CLE = "lgu-swipe-" + ENV.env + "-" + ENV.source + "-v1";
+const CLE = "lgu-swipe-" + ENV.env + "-" + ENV.source + "-v2";
 const memoire = {};
 const store = {
   get(){ try { return JSON.parse(localStorage.getItem(CLE)) || null; } catch(e){ return memoire[CLE] || null; } },
@@ -339,27 +384,26 @@ const store = {
 
 /* =====================================================================
    COUCHE DONNÉES : SIMULATION
-   Même interface que la future version Supabase (auth e-mail/mot de passe,
-   table des swipes, passage en « Accepté » côté serveur).
+   Même logique que la future version Supabase :
+   - comptes = comptes du CRM + membres de la bande LGU (photos quand on les a)
+   - un swipe à droite est enregistré « en attente » ; il ne passe en « Accepté » dans le CRM
+     qu'au moment où la personne confirme (récap « J'arrête »). Un retour arrière avant ça ne touche jamais le CRM.
    ===================================================================== */
-const MEMBRES_SIMULES = ["Nora","Roch","Manon","Laura","Betti","Ezéchiel","Meriem"];
 async function hash(t){
   try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
   catch(e){ let h=0; for (const c of t) h=(h*33+c.charCodeAt(0))>>>0; return "x"+h; }
 }
 function etatInitial(){
-  // Quelques membres simulés ont déjà swipé : ça permet de voir les matchs tout de suite.
   const users = {}, votes = [];
-  MEMBRES_SIMULES.forEach((p,i) => { users["sim"+i] = {id:"sim"+i, prenom:p, email:p.toLowerCase()+"@exemple.fr", simule:true}; });
+  MEMBRES.forEach(m => { users[m.id] = {id:m.id, prenom:m.prenom, photo:m.photo||null, crm:!!m.crm, membre:true, active:false}; });
+  // Les autres membres ont déjà swipé (simulé) : ça permet de voir les matchs tout de suite.
   let graine = 42; const rnd = () => (graine = (graine*16807) % 2147483647) / 2147483647;
-  ADRESSES.forEach(a => {
-    MEMBRES_SIMULES.forEach((p,i) => {
-      const r = rnd();
-      if (r < 0.13) votes.push({uid:"sim"+i, aid:a.id, v:"oui", t:Date.now()-864e5*(1+rnd()*9)});
-      else if (r < 0.19) votes.push({uid:"sim"+i, aid:a.id, v:"non", t:Date.now()-864e5*(1+rnd()*9)});
-    });
-  });
-  const crm = {}; // aid -> {statut, avant, par}
+  ADRESSES.forEach(a => MEMBRES.forEach(m => {
+    const r = rnd(), t = Date.now()-864e5*(1+rnd()*9);
+    if (r < 0.09) votes.push({uid:m.id, aid:a.id, v:"oui", type:rnd()<.5?"connais":"tester", ok:true, t, sim:true});
+    else if (r < 0.14) votes.push({uid:m.id, aid:a.id, v:"non", ok:true, t, sim:true});
+  }));
+  const crm = {};
   votes.filter(v=>v.v==="oui").forEach(v => { if (!crm[v.aid]) crm[v.aid] = {statut:"acceptee", avant:"en_review", par:v.uid, viaApp:true}; });
   return {users, votes, crm, session:null, tuto:{}, journal:[]};
 }
@@ -369,30 +413,34 @@ const save = () => store.set(S);
 
 const DB = {
   moi: () => S.session && S.users[S.session] || null,
-  async inscription(prenom, email, mdp){
+  membresConnexion: () => Object.values(S.users).sort((a,b) => a.prenom.localeCompare(b.prenom, "fr")),
+  // Connexion d'un membre existant. En réel : e-mail + mot de passe du compte (Supabase Auth, mêmes comptes que l'app LGU / le CRM).
+  async connexion(id, mdp){
+    const u = S.users[id]; if (!u) throw "Choisis qui tu es.";
+    if (!mdp) throw "Ton mot de passe.";
+    if (!u.active) {
+      if (mdp.length < 8) throw "Simulation : choisis un mot de passe de 8 caractères minimum.";
+      u.mdp = await hash(id+"|"+mdp); u.active = true;
+      // ses swipes simulés disparaissent : c'est lui qui swipe maintenant
+      const touches = new Set(S.votes.filter(v => v.uid===id).map(v => v.aid));
+      S.votes = S.votes.filter(v => v.uid!==id); touches.forEach(aid => DB._remettre(aid));
+    } else if (u.mdp !== await hash(id+"|"+mdp)) throw "Mot de passe incorrect.";
+    S.session = id; save(); return u;
+  },
+  async inscription(prenom, email, mdp, photo){
     email = email.trim().toLowerCase(); prenom = prenom.trim();
     if (!prenom) throw "Ton prénom, pour que les autres te reconnaissent.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw "Cet e-mail n'a pas l'air valide.";
     if (mdp.length < 8) throw "Mot de passe : 8 caractères minimum.";
     if (Object.values(S.users).some(u => u.email === email)) throw "Un compte existe déjà avec cet e-mail. Connecte-toi.";
     const id = "u" + Date.now().toString(36);
-    S.users[id] = {id, prenom, email, mdp: await hash(email+"|"+mdp), cree:Date.now()};
+    S.users[id] = {id, prenom, email, photo:photo||null, mdp: await hash(id+"|"+mdp), active:true, cree:Date.now()};
     S.session = id; save(); return S.users[id];
   },
-  async connexion(email, mdp){
-    email = email.trim().toLowerCase();
-    const u = Object.values(S.users).find(x => x.email === email && !x.simule);
-    if (!u || u.mdp !== await hash(email+"|"+mdp)) throw "E-mail ou mot de passe incorrect.";
-    S.session = u.id; save(); return u;
-  },
+  setPhoto(photo){ DB.moi().photo = photo; save(); },
   deconnexion(){ S.session = null; save(); },
-  async oubli(email){
-    // En vrai : Supabase envoie un lien de réinitialisation par e-mail.
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) throw "Indique ton e-mail juste au-dessus.";
-    return true;
-  },
   vote(aid){ const m = DB.moi(); return S.votes.find(v => v.uid === m.id && v.aid === aid) || null; },
-  // Pile : adresses « En review » (pas encore acceptées) + celles acceptées via l'appli (pour que les matchs restent possibles)
+  // Pile : fiches « En review » + celles acceptées via l'appli (pour que les matchs restent possibles)
   pile(){
     const m = DB.moi(), deja = new Set(S.votes.filter(v=>v.uid===m.id).map(v=>v.aid));
     return ADRESSES.filter(a => !deja.has(a.id) && (!S.crm[a.id] || S.crm[a.id].viaApp));
@@ -401,29 +449,37 @@ const DB = {
     const m = DB.moi();
     return S.votes.filter(v => v.aid===aid && v.v==="oui" && (!saufMoi || v.uid!==m.id)).map(v => S.users[v.uid]).filter(Boolean);
   },
-  voter(aid, verdict){
-    const m = DB.moi();
+  // Enregistre une décision. Un « oui » reste EN ATTENTE (ok:false) : aucun effet sur le CRM.
+  voter(aid, verdict, type){
+    const m = DB.moi(), avant = DB.vote(aid);
     S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
-    S.votes.push({uid:m.id, aid, v:verdict, t:Date.now()});
-    let crmChange = false;
-    if (verdict === "oui" && !S.crm[aid]) {
-      // SIMULATION de : UPDATE restaurants SET statut='acceptee' (fait côté serveur en prod)
-      S.crm[aid] = {statut:"acceptee", avant:(PAR_ID[aid]||{}).statut||"en_review", par:m.id, viaApp:true, t:Date.now()};
-      S.journal.push({t:Date.now(), aid, action:"→ Accepté", par:m.prenom}); crmChange = true;
-    }
-    if (verdict !== "oui") crmChange = DB._remettre(aid) || crmChange;
+    S.votes.push({uid:m.id, aid, v:verdict, type:verdict==="oui" ? (type||"connais") : null, ok:verdict!=="oui", t:Date.now()});
+    let remis = false;
+    if (avant && avant.v==="oui" && avant.ok && verdict!=="oui") remis = DB._remettre(aid);
     save();
-    return {autres: verdict==="oui" ? DB.ouiDe(aid) : [], crmChange};
+    return {autres: verdict==="oui" ? DB.ouiDe(aid) : [], remis};
   },
   annuler(aid){
-    const m = DB.moi();
+    const m = DB.moi(), avant = DB.vote(aid);
     S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
-    const r = DB._remettre(aid); save(); return r;
+    const remis = !!(avant && avant.v==="oui" && avant.ok) && DB._remettre(aid);
+    save(); return remis;
   },
-  // Si plus personne n'a validé l'adresse, elle reprend son statut d'avant (uniquement si c'est l'appli qui l'avait acceptée)
+  enAttente(){ const m = DB.moi(); return S.votes.filter(v => v.uid===m.id && v.v==="oui" && !v.ok && PAR_ID[v.aid]).sort((a,b)=>a.t-b.t); },
+  // Confirmation (récap « J'arrête ») : c'est SEULEMENT ici que les fiches passent en « Accepté ».
+  // En réel : UPDATE restaurants SET statut='acceptee' via une fonction serveur.
+  confirmer(){
+    const m = DB.moi(), liste = DB.enAttente(); let n = 0;
+    liste.forEach(v => {
+      v.ok = true;
+      if (!S.crm[v.aid]) { S.crm[v.aid] = {statut:"acceptee", avant:"en_review", par:m.id, viaApp:true, t:Date.now()}; S.journal.push({t:Date.now(), aid:v.aid, action:"→ Accepté", par:m.prenom}); n++; }
+    });
+    save(); return {total:liste.length, nouvelles:n};
+  },
+  // Si plus personne n'a de validation CONFIRMÉE, la fiche reprend son statut d'avant (seulement si c'est l'appli qui l'avait acceptée)
   _remettre(aid){
     const c = S.crm[aid];
-    if (c && c.viaApp && !S.votes.some(v => v.aid===aid && v.v==="oui")) {
+    if (c && c.viaApp && !S.votes.some(v => v.aid===aid && v.v==="oui" && v.ok)) {
       delete S.crm[aid]; S.journal.push({t:Date.now(), aid, action:"↩ "+(c.avant||"en_review")}); return true;
     }
     return false;
@@ -431,49 +487,83 @@ const DB = {
   mesVotes(){ const m = DB.moi(); return S.votes.filter(v => v.uid===m.id && PAR_ID[v.aid]).sort((a,b)=>b.t-a.t); },
   matchs(){
     const par = {};
-    S.votes.filter(v => v.v==="oui" && PAR_ID[v.aid]).forEach(v => (par[v.aid] = par[v.aid] || []).push(v.uid));
-    return Object.entries(par).filter(([,u]) => u.length >= 2)
-      .map(([aid,u]) => ({a:PAR_ID[aid], membres:u.map(id=>S.users[id]).filter(Boolean), avecMoi:u.includes(S.session)}))
+    S.votes.filter(v => v.v==="oui" && PAR_ID[v.aid]).forEach(v => (par[v.aid] = par[v.aid] || []).push(v));
+    return Object.entries(par).filter(([,vs]) => vs.length >= 2)
+      .map(([aid,vs]) => ({a:PAR_ID[aid], votes:vs, membres:vs.map(v=>S.users[v.uid]).filter(Boolean), avecMoi:vs.some(v=>v.uid===S.session)}))
       .sort((x,y) => (y.avecMoi-x.avecMoi) || (y.membres.length-x.membres.length));
   },
   tutoVu(){ return !!S.tuto[S.session]; }, setTuto(){ S.tuto[S.session] = true; save(); },
-  reinitialiser(){ const sess = S.session, users = S.users, tuto = S.tuto; S = etatInitial(); Object.assign(S.users, users); S.session = sess; S.tuto = tuto; save(); }
+  reinitialiser(){
+    const sess = S.session, users = S.users, tuto = S.tuto; S = etatInitial();
+    Object.values(users).forEach(u => { if (u.active) {
+      S.users[u.id] = u;
+      const touches = new Set(S.votes.filter(v=>v.uid===u.id).map(v=>v.aid));
+      S.votes = S.votes.filter(v=>v.uid!==u.id); touches.forEach(aid => DB._remettre(aid));
+    }});
+    S.session = sess; S.tuto = tuto; save();
+  }
 };
 
 /* ---------------- Petits outils d'interface ---------------- */
 let toastT;
-function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2600); }
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2800); }
 function show(id, on=true){ $(id).hidden = !on; }
 function sousTitre(a){ return [a.categorie, a.ville].filter(Boolean).join(" · "); }
-function vignette(a){ return a.photo ? `style="background-image:url('${esc(a.photo)}')"` : `style="background:${couleur(a.categorie)}"`; }
+function vignette(a){ return a.photos[0] ? `style="background-image:url('${esc(a.photos[0])}')"` : `style="background:${couleur(a.categorie)}"`; }
+// Photo choisie par la personne : recadrée en carré 240 px, telle quelle (pas de filtre)
+function lirePhoto(file){
+  return new Promise((ok, ko) => {
+    if (!file) return ok(null);
+    const r = new FileReader(); r.onerror = ko;
+    r.onload = () => { const img = new Image(); img.onerror = ko; img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 240;
+      c.getContext("2d").drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 240, 240);
+      ok(c.toDataURL("image/jpeg", .82)); }; img.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
 
 /* =====================================================================
    CONNEXION / INSCRIPTION
    ===================================================================== */
-let modeAuth = "in";
-function setModeAuth(m){
-  modeAuth = m;
-  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.mode===m));
-  show("#chPrenom", m==="up");
-  $("#fMdp").autocomplete = m==="up" ? "new-password" : "current-password";
-  $("#authGo").textContent = m==="up" ? "Je crée mon compte" : "Je me connecte";
-  $("#authErr").textContent = ""; $("#authErr").classList.remove("ok");
+let modeAuth = "in", membreChoisi = null, photoInscription = null;
+function rendreMembres(){
+  $("#membres").innerHTML = DB.membresConnexion().map(u => `<button type="button" class="membre${u.id===membreChoisi?" on":""}" data-m="${esc(u.id)}">${avatar(u)}<span>${esc(u.prenom)}</span></button>`).join("");
+  $$("#membres [data-m]").forEach(b => b.onclick = () => { membreChoisi = b.dataset.m; rendreAuth(); setTimeout(()=>$("#fMdp").focus(), 50); });
 }
+function rendreAuth(){
+  const up = modeAuth === "up", u = membreChoisi && S.users[membreChoisi];
+  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.mode===modeAuth));
+  show("#blocMembres", !up && !u); show("#quiChoisi", !up && !!u);
+  show("#chPrenom", up); show("#chEmail", up); show("#chPhoto", up); show("#chMdp", up || !!u);
+  if (!up && !u) rendreMembres();
+  if (!up && u) $("#quiChoisi").innerHTML = `${avatar(u)}<span>${esc(u.prenom)}</span><button type="button" class="lien" id="changerQui" style="margin-left:auto">Ce n'est pas moi</button>`;
+  const c = $("#changerQui"); if (c) c.onclick = () => { membreChoisi = null; rendreAuth(); };
+  const premiere = !up && u && !u.active && ENV.mode === "simulation";
+  $("#lblMdp").textContent = premiere ? "Choisis ton mot de passe (simulation)" : "Mot de passe";
+  $("#fMdp").autocomplete = (up || premiere) ? "new-password" : "current-password";
+  $("#authGo").textContent = up ? "Je crée mon compte" : "Je me connecte";
+  $("#authGo").hidden = !up && !u;
+  $("#oubli").parentElement.hidden = up || !u;
+}
+function setModeAuth(m){ modeAuth = m; $("#authErr").textContent = ""; $("#authErr").classList.remove("ok"); rendreAuth(); }
 $$(".tabs button").forEach(b => b.onclick = () => setModeAuth(b.dataset.mode));
+$("#fPhoto").onchange = async e => {
+  try { photoInscription = await lirePhoto(e.target.files[0]); $("#photoApercu").outerHTML = `<span class="av" id="photoApercu"><img src="${photoInscription}" alt=""></span>`; }
+  catch(x){ toast("Cette image ne passe pas, essaie une autre."); }
+};
 $("#authForm").onsubmit = async e => {
   e.preventDefault();
   const err = $("#authErr"); err.classList.remove("ok"); err.textContent = "";
   try {
-    if (modeAuth === "up") await DB.inscription($("#fPrenom").value, $("#fEmail").value, $("#fMdp").value);
-    else await DB.connexion($("#fEmail").value, $("#fMdp").value);
-    $("#fMdp").value = "";
-    entrer();
+    if (modeAuth === "up") await DB.inscription($("#fPrenom").value, $("#fEmail").value, $("#fMdp").value, photoInscription);
+    else await DB.connexion(membreChoisi, $("#fMdp").value);
+    $("#fMdp").value = ""; entrer();
   } catch(x){ err.textContent = typeof x === "string" ? x : "Oups, réessaie."; }
 };
-$("#oubli").onclick = async () => {
-  const err = $("#authErr");
-  try { await DB.oubli($("#fEmail").value); err.classList.add("ok"); err.textContent = "C'est noté : un lien pour changer ton mot de passe part par e-mail."; }
-  catch(x){ err.classList.remove("ok"); err.textContent = x; }
+$("#oubli").onclick = () => {
+  const err = $("#authErr"); err.classList.add("ok");
+  err.textContent = ENV.mode === "simulation" ? "En vrai, un lien pour changer ton mot de passe part sur ton e-mail." : "C'est noté : un lien pour changer ton mot de passe part sur ton e-mail.";
 };
 
 /* =====================================================================
@@ -492,24 +582,28 @@ $$("nav.bas button").forEach(b => b.onclick = () => aller(b.dataset.v));
 
 function entrer(){
   show("#auth", false); show("#main", true);
-  session = {oui:[], non:0, bof:0}; historique = [];
+  session = {non:0, bof:0}; historique = [];
   pile = DB.pile(); melanger(pile);
   aller("swipe"); rendrePile(); majPastille();
   if (!DB.tutoVu()) ouvrirTuto();
+  else if (DB.enAttente().length) ouvrirRecap(true);   // validations pas confirmées la dernière fois
 }
 
 /* =====================================================================
    PILE DE CARTES + GESTES
    ===================================================================== */
-let pile = [], historique = [], session = {oui:[], non:0, bof:0}, occupe = false;
+let pile = [], historique = [], session = {non:0, bof:0}, occupe = false;
 function melanger(t){ let g = Date.now() % 9973 + 1; for (let i=t.length-1;i>0;i--){ g = (g*16807)%2147483647; const j = g % (i+1); [t[i],t[j]] = [t[j],t[i]]; } }
+const nomInsta = i => String(i).replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//,"").replace(/[/?].*$/,"");
 
 function htmlCarte(a, fond=false){
-  const autres = DB.ouiDe(a.id).length;
+  const autres = DB.ouiDe(a.id).length, ph = a.photos;
   const ligne = [a.prix && `<span>${esc(a.prix)}</span>`, a.note && `<span>★ ${esc(String(a.note).replace(".",","))}${a.avis?` <small style="font-weight:500">(${Number(a.avis).toLocaleString("fr-FR")} avis)</small>`:""}</span>`, a.ville && `<span>📍 ${esc(a.ville)}</span>`].filter(Boolean).join("");
-  return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}">
-    <div class="photo${a.photo?"":" vide"}" ${a.photo?`style="background-image:url('${esc(a.photo)}')"`:`style="background:${couleur(a.categorie)}"`}>
-      ${a.photo?"":esc(a.categorie||"")}
+  const maps = a.maps || (a.adresse ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a.nom + " " + a.adresse) : "");
+  return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}" data-i="0">
+    <div class="photo${ph.length?"":" vide"}" ${ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
+      ${ph.length>1 ? `<div class="dots">${ph.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>` : ""}
+      ${ph.length?"":esc(a.categorie||"")}
       ${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}
       ${autres?`<span class="deja">❤ ${autres} membre${autres>1?"s":""}</span>`:""}
     </div>
@@ -518,30 +612,41 @@ function htmlCarte(a, fond=false){
       <div class="nom">${esc(a.nom)}</div>
       ${ligne?`<div class="ligne">${ligne}</div>`:""}
       ${a.adresse?`<div class="adr">${esc(a.adresse)}</div>`:""}
-      ${a.instagram?`<div class="insta">@${esc(String(a.instagram).replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//,"").replace(/\/.*$/,""))}</div>`:""}
+      ${a.instagram?`<div class="insta">@${esc(nomInsta(a.instagram))}</div>`:""}
+      ${maps?`<a class="maps" href="${esc(maps)}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>`:""}
     </div></div>`;
+}
+// Touche à gauche / à droite de la photo = photo précédente / suivante
+function photoSuivante(carte, sens){
+  const a = PAR_ID[carte.dataset.id]; if (!a || a.photos.length < 2) return;
+  const i = (Number(carte.dataset.i) + sens + a.photos.length) % a.photos.length;
+  carte.dataset.i = i; carte.querySelector(".photo").style.backgroundImage = `url('${a.photos[i]}')`;
+  carte.querySelectorAll(".dots i").forEach((d,k) => d.classList.toggle("on", k===i));
 }
 function rendrePile(){
   const d = $("#deck");
   const visibles = pile.slice(0,3).reverse();
   if (!pile.length) {
     d.innerHTML = `<div class="vide-deck"><div class="h1">Plus rien à swiper !</div><p style="margin:0;font-size:15px">Tu as fait le tour des adresses à valider. Bravo.</p><button class="btn" id="finPile">Voir mon récap</button></div>`;
-    $("#finPile").onclick = ouvrirRecap;
+    $("#finPile").onclick = () => ouvrirRecap();
   } else {
     d.innerHTML = visibles.map((a,i) => htmlCarte(a, i < visibles.length-1)).join("");
     const cartes = [...d.querySelectorAll(".card")];
     cartes.forEach((c,i) => { const rang = cartes.length-1-i; c.style.transform = `translateY(${rang*10}px) scale(${1-rang*0.04})`; });
-    activerGeste(cartes[cartes.length-1], decider);
+    const top = cartes[cartes.length-1];
+    activerGeste(top, decider, (e) => { const r = top.querySelector(".photo").getBoundingClientRect(); if (e.clientY <= r.bottom) photoSuivante(top, e.clientX < r.left + r.width/2 ? -1 : 1); });
+    // précharge les photos suivantes
+    pile.slice(0,4).forEach(a => a.photos.forEach(p => { const i = new Image(); i.src = p; }));
   }
-  const fait = session.oui.length + session.non + session.bof;
+  const att = DB.enAttente().length;
   $("#cpt").textContent = pile.length ? `${pile.length} à swiper` : "";
-  $("#cptOui").textContent = fait ? `${session.oui.length} validée${session.oui.length>1?"s":""} aujourd'hui` : "";
+  $("#cptOui").textContent = att ? `${att} validée${att>1?"s":""} à confirmer` : "";
   $("#aUndo").disabled = !historique.length;
   ["#aNon","#aBof","#aOui"].forEach(s => $(s).disabled = !pile.length);
 }
 
-/* Geste générique : droite = oui, gauche = non, bas = pas d'avis */
-function activerGeste(carte, surDecision){
+/* Geste générique : droite = oui, gauche = non, bas = pas d'avis ; un simple toucher = surTap */
+function activerGeste(carte, surDecision, surTap){
   if (!carte) return;
   let x0=0, y0=0, dx=0, dy=0, actif=false;
   const tampons = {oui:carte.querySelector(".tampon.oui"), non:carte.querySelector(".tampon.non"), bof:carte.querySelector(".tampon.bof")};
@@ -552,7 +657,7 @@ function activerGeste(carte, surDecision){
     tampons.bof.style.opacity = bas ? Math.max(0, Math.min(1, dy/100)) : 0;
   };
   carte.onpointerdown = e => {
-    if (occupe) return;
+    if (occupe || e.target.closest("a")) return;
     actif = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0;
     carte.setPointerCapture(e.pointerId); carte.style.transition = "none";
   };
@@ -562,13 +667,16 @@ function activerGeste(carte, surDecision){
     carte.style.transform = `translate(${dx}px,${dy}px) rotate(${dx/16}deg)`;
     majTampons();
   };
-  const fin = () => {
+  const fin = e => {
     if (!actif) return; actif = false;
     const bas = dy > 0 && dy > Math.abs(dx);
     if (!bas && dx > 100) surDecision("oui", carte);
     else if (!bas && dx < -100) surDecision("non", carte);
     else if (bas && dy > 110) surDecision("bof", carte);
-    else { carte.style.transition = "transform .3s cubic-bezier(.2,1.4,.4,1)"; carte.style.transform = ""; dx = dy = 0; majTampons(); }
+    else {
+      if (surTap && e && e.type === "pointerup" && Math.abs(dx) < 8 && Math.abs(dy) < 8) surTap(e);
+      carte.style.transition = "transform .3s cubic-bezier(.2,1.4,.4,1)"; carte.style.transform = ""; dx = dy = 0; majTampons();
+    }
   };
   carte.onpointerup = fin; carte.onpointercancel = fin;
 }
@@ -581,19 +689,37 @@ function envoler(carte, verdict, puis){
   carte.style.opacity = ".9";
   setTimeout(() => { occupe = false; puis(); }, 360);
 }
+function revenir(carte, depuis){
+  if (!carte) return;
+  carte.style.transition = "none";
+  carte.style.transform = depuis==="oui" ? "translate(110%,-30px) rotate(25deg)" : depuis==="non" ? "translate(-110%,-30px) rotate(-25deg)" : "translateY(100%)";
+  requestAnimationFrame(() => requestAnimationFrame(() => { carte.style.transition = "transform .4s cubic-bezier(.2,1.3,.4,1)"; carte.style.transform = ""; }));
+}
+/* Après un swipe à droite : « Je connais, je valide » ou « Je veux tester » */
+function demanderType(a){
+  return new Promise(ok => {
+    $("#choixNom").textContent = a.nom; show("#choix");
+    $$("#choix [data-type]").forEach(b => b.onclick = () => { show("#choix", false); ok(b.dataset.type || null); });
+  });
+}
 function decider(verdict, carteForcee){
   if (occupe || !pile.length) return;
   const a = pile[0];
   const carte = carteForcee || $("#deck .card:not(.fond)");
-  envoler(carte, verdict, () => {
+  envoler(carte, verdict, async () => {
+    let type = null;
+    if (verdict === "oui") {
+      type = await demanderType(a);
+      if (!type) { rendrePile(); revenir($("#deck .card:not(.fond)"), "oui"); return; }   // annulé : la carte revient
+    }
     pile.shift();
-    const r = DB.voter(a.id, verdict);
+    const r = DB.voter(a.id, verdict, type);
     historique.push({aid:a.id, verdict});
-    if (verdict==="oui") session.oui.push(a.id); else session[verdict]++;
+    if (verdict !== "oui") session[verdict]++;
     rendrePile(); majPastille();
     if (verdict==="oui") {
       if (r.autres.length) ouvrirMatch(a, r.autres);
-      else if (r.crmChange) toast(ENV.mode==="simulation" ? "✓ Passée en « Accepté » dans le CRM (simulation)" : "✓ Passée en « Accepté » dans le CRM");
+      else toast(`✓ ${TYPE[type]} · passera en « Accepté » quand tu confirmes (J'arrête)`);
     }
   });
 }
@@ -601,26 +727,21 @@ $("#aOui").onclick = () => decider("oui");
 $("#aNon").onclick = () => decider("non");
 $("#aBof").onclick = () => decider("bof");
 
-/* Retour en arrière : annule la dernière décision et remet la carte sur le dessus */
+/* Retour en arrière : annule la dernière décision ; une validation non confirmée ne touche jamais le CRM */
 $("#aUndo").onclick = () => {
   if (occupe || !historique.length) return;
   const {aid, verdict} = historique.pop();
   const remis = DB.annuler(aid);
-  if (verdict==="oui") session.oui = session.oui.filter(x => x!==aid); else session[verdict] = Math.max(0, session[verdict]-1);
+  if (verdict !== "oui") session[verdict] = Math.max(0, session[verdict]-1);
   if (PAR_ID[aid]) pile.unshift(PAR_ID[aid]);
   rendrePile(); majPastille();
-  const c = $("#deck .card:not(.fond)");
-  if (c) {
-    c.style.transition = "none";
-    c.style.transform = verdict==="oui" ? "translate(110%,-30px) rotate(25deg)" : verdict==="non" ? "translate(-110%,-30px) rotate(-25deg)" : "translateY(100%)";
-    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = "transform .4s cubic-bezier(.2,1.3,.4,1)"; c.style.transform = ""; }));
-  }
-  toast(`↩ Décision annulée : ${PAR_ID[aid]?.nom || ""}${remis ? " (statut CRM remis comme avant)" : ""}`);
+  revenir($("#deck .card:not(.fond)"), verdict);
+  toast(`↩ Décision annulée : ${PAR_ID[aid]?.nom || ""}${verdict==="oui" ? (remis ? " (statut CRM remis comme avant)" : " · rien n'est parti au CRM") : ""}`);
 };
 
 /* Clavier (ordinateur) */
 document.addEventListener("keydown", e => {
-  if ($("#main").hidden || vue!=="swipe" || !$("#tuto").hidden || !$("#match").hidden || !$("#recap").hidden || !$("#capture").hidden) return;
+  if ($("#main").hidden || vue!=="swipe" || ["#tuto","#match","#recap","#capture","#choix"].some(s => !$(s).hidden)) return;
   if (e.key==="ArrowRight") decider("oui"); else if (e.key==="ArrowLeft") decider("non"); else if (e.key==="ArrowDown") decider("bof");
   else if ((e.key==="z" && (e.ctrlKey||e.metaKey)) || e.key==="Backspace") $("#aUndo").click();
 });
@@ -634,13 +755,14 @@ const ICONES = {
   bof:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>',
   undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'
 };
+const photoDemo = ADRESSES.find(a => a.photos.length)?.photos[0];
 const carteDemo = (anim) => `<div class="scene"><div class="card ${anim}" id="demoCarte">
-  <div class="photo vide">TA PROCHAINE<br>ADRESSE</div>
+  <div class="photo${photoDemo?"":" vide"}" ${photoDemo?`style="background-image:url('${esc(photoDemo)}')"`:""}>${photoDemo?"":"TA PROCHAINE<br>ADRESSE"}</div>
   <div class="tampon oui" style="font-size:20px;top:14px">VALIDÉ</div><div class="tampon non" style="font-size:20px;top:14px">REFUSÉ</div><div class="tampon bof" style="font-size:16px">PAS D'AVIS</div>
   <div class="infos" style="padding:8px 10px"><div class="nom" style="font-size:18px">Chez Exemple</div><div class="ligne" style="font-size:11px">€€ · ★ 4,7 · 📍 Paris</div></div></div></div>`;
 const ETAPES = [
   {html:()=>`<div class="etape">1 / 5</div><div class="h1">Salut ${esc(DB.moi()?.prenom||"")} !</div>
-     <p>Ici, tu passes en revue les adresses proposées au Guide Ultime. <b>Une carte = une adresse.</b> Tu la balaies du doigt pour donner ton verdict.</p>
+     <p>Ici, tu passes en revue les adresses proposées au Guide Ultime. <b>Une carte = une adresse.</b> Tu la balaies du doigt pour donner ton verdict. Touche la photo à gauche ou à droite pour voir les autres photos.</p>
      <div class="legende" style="margin-top:8px">
        <span class="rond oui">${ICONES.oui}</span><span><b>À droite</b> : validé</span>
        <span class="rond non">${ICONES.non}</span><span><b>À gauche</b> : refusé</span>
@@ -648,7 +770,7 @@ const ETAPES = [
        <span class="rond">${ICONES.undo}</span><span><b>Flèche retour</b> : je me suis trompé</span>
      </div>`},
   {sens:"oui", html:()=>`<div class="etape">2 / 5</div><div class="h1" style="color:#0e7a3e">À droite :<br>validé</div>
-     ${carteDemo("anim-oui")}<p><b>Je connais et je valide</b>, ou <b>je veux tester</b>. L'adresse passe en statut <b>« Accepté »</b> dans le CRM.</p><span class="essaie">À toi : balaie la carte vers la droite</span>`},
+     ${carteDemo("anim-oui")}<p>Tu choisis ensuite : <b>✅ je connais, je valide</b> ou <b>👀 je veux tester</b>.</p><span class="essaie">À toi : balaie la carte vers la droite</span>`},
   {sens:"non", html:()=>`<div class="etape">3 / 5</div><div class="h1" style="color:var(--rouge)">À gauche :<br>refusé</div>
      ${carteDemo("anim-non")}<p>Pas pour le Guide Ultime. Ton refus est enregistré, l'adresse ne repasse plus devant toi.</p><span class="essaie">À toi : balaie la carte vers la gauche</span>`},
   {sens:"bof", html:()=>`<div class="etape">4 / 5</div><div class="h1">En bas :<br>pas d'avis</div>
@@ -656,8 +778,8 @@ const ETAPES = [
   {html:()=>`<div class="etape">5 / 5</div><div class="h1">Les matchs ❤</div>
      <p>Quand <b>deux membres valident la même adresse</b>, c'est un match : animation, et tu peux <b>partager la capture</b>.</p>
      <div class="legende" style="margin-top:6px">
+       <span class="rond" style="font-size:20px">✋</span><span><b>J'arrête</b> : tu revois tout ce que tu as validé et tu <b>confirmes</b>. C'est seulement là que les adresses passent en « Accepté » dans le CRM.</span>
        <span class="rond">${ICONES.undo}</span><span><b>Retour</b> : annule ta dernière décision. Tu peux aussi tout changer dans <b>Mes adresses</b>.</span>
-       <span class="rond" style="font-size:20px">✋</span><span><b>J'arrête</b> : tu vois la liste de tout ce que tu as validé avant de partir.</span>
      </div>`}
 ];
 let etape = 0;
@@ -669,7 +791,6 @@ function rendreTuto(){
   $("#tutoSuite").textContent = etape === ETAPES.length-1 ? "C'est parti !" : "Suivant";
   const c = $("#demoCarte");
   if (c && E.sens) {
-    // L'animation montre le geste ; dès qu'on touche la carte, elle s'arrête et on essaie soi-même.
     c.addEventListener("pointerdown", () => { c.className = "card"; }, {capture:true});
     activerGeste(c, (v, carte) => {
       if (v === E.sens) envoler(carte, v, () => { etape++; rendreTuto(); });
@@ -685,10 +806,10 @@ function fermerTuto(){ DB.setTuto(); show("#tuto", false); $("#toast").classList
    MATCH (animation + capture à partager)
    ===================================================================== */
 let matchCourant = null;
+const COEUR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
 function ouvrirMatch(a, autres){
   const moi = DB.moi(); matchCourant = {a, autres};
-  const p = autres[0];
-  $("#matchDuo").innerHTML = avatar(moi.prenom) + `<span class="coeur"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>` + avatar(p.prenom);
+  $("#matchDuo").innerHTML = avatar(moi) + `<span class="coeur">${COEUR}</span>` + avatar(autres[0]);
   $("#matchLieu").innerHTML = `<span class="vign" ${vignette(a)}></span><span><b style="font-style:italic;font-weight:900;font-size:18px">${esc(a.nom)}</b><br><small>${esc(sousTitre(a))}</small></span>`;
   const noms = autres.map(u=>u.prenom);
   const qui = noms.length===1 ? `<b>${esc(noms[0])}</b>` : noms.slice(0,-1).map(n=>`<b>${esc(n)}</b>`).join(", ") + ` et <b>${esc(noms.at(-1))}</b>`;
@@ -699,17 +820,13 @@ $("#matchSuite").onclick = () => show("#match", false);
 $("#matchPartage").onclick = async () => {
   const b = $("#matchPartage"); b.disabled = true;
   try {
-    var blob = await captureMatch(matchCourant.a, matchCourant.autres);
+    const blob = await captureMatch(matchCourant.a, matchCourant.autres);
     const fichier = new File([blob], "match-swipe-ultime.png", {type:"image/png"});
     if (navigator.canShare && navigator.canShare({files:[fichier]})) {
       try { await navigator.share({files:[fichier], title:"C'est un match !", text:`On a matché sur ${matchCourant.a.nom} 🔥`}); }
       catch(x){ if (x && x.name === "AbortError") throw x; montrerCapture(blob); }
     } else montrerCapture(blob);
-  } catch(e){
-    if (e && e.name === "AbortError") {}
-    else if (e && e.blob) montrerCapture(e.blob);
-    else toast("Impossible de créer la capture sur cet appareil.");
-  }
+  } catch(e){ if (!(e && e.name === "AbortError")) toast("Impossible de créer la capture sur cet appareil."); }
   b.disabled = false;
 };
 let urlCapture;
@@ -720,37 +837,35 @@ function montrerCapture(blob){
 }
 $("#captureFermer").onclick = () => show("#capture", false);
 function chargerImage(src){
-  return new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(()=>ok(null), 5000); });
+  return new Promise(ok => { if (!src) return ok(null); const i = new Image(); if (/^https?:/.test(src)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(()=>ok(null), 5000); });
 }
-async function captureMatch(a, autres){
+async function captureMatch(a, autres, sansImages=false){
   try { await Promise.all(["900 italic 40px 'LGU Sans'","400 40px 'You Rock'","400 20px 'LGU Pixel'"].map(f => document.fonts.load(f))); } catch(e){}
   const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d"), INK = "#16130e";
+  const g = c.getContext("2d"), INK = "#16130e", moi = DB.moi();
   g.fillStyle = INK; g.fillRect(0,0,W,H);
-  // rayons
   g.save(); g.translate(W/2, 520);
-  for (let i=0;i<24;i++){ g.rotate(Math.PI/12); g.fillStyle = i%2 ? "rgba(255,206,24,.07)" : "rgba(255,206,24,.0)"; g.beginPath(); g.moveTo(0,0); g.lineTo(-140,-1200); g.lineTo(140,-1200); g.fill(); }
+  for (let i=0;i<24;i++){ g.rotate(Math.PI/12); if (i%2) { g.fillStyle = "rgba(255,206,24,.07)"; g.beginPath(); g.moveTo(0,0); g.lineTo(-140,-1200); g.lineTo(140,-1200); g.fill(); } }
   g.restore();
   g.textAlign = "center";
   g.fillStyle = "#FFCE18"; g.font = "400 30px 'LGU Pixel', monospace"; g.fillText("LE SWIPE ULTIME · LE GUIDE ULTIME", W/2, 110);
   g.save(); g.translate(W/2, 270); g.rotate(-0.07);
   g.font = "400 150px 'You Rock', 'LGU Sans', sans-serif"; g.fillStyle = "#EE0001"; g.fillText("C'est un match !", 0, 10);
   g.fillStyle = "#FFCE18"; g.fillText("C'est un match !", 0, 0); g.restore();
-  // avatars
-  const rondAv = (x, y, p, rot) => { g.save(); g.translate(x,y); g.rotate(rot); g.beginPath(); g.arc(0,0,120,0,7); g.fillStyle = couleur(p); g.fill(); g.lineWidth = 12; g.strokeStyle = "#fff"; g.stroke();
-    g.fillStyle = INK; g.font = "900 italic 120px 'LGU Sans', sans-serif"; g.textBaseline = "middle"; g.fillText(initiale(p), 0, 8); g.restore(); };
-  rondAv(W/2-150, 520, DB.moi().prenom, -0.1); rondAv(W/2+150, 520, autres[0].prenom, 0.1);
+  const [imMoi, imAutre, img] = sansImages ? [null,null,null] : await Promise.all([chargerImage(moi.photo), chargerImage(autres[0].photo), chargerImage(a.photos[0])]);
+  const rondAv = (x, y, u, im, rot) => { g.save(); g.translate(x,y); g.rotate(rot); g.beginPath(); g.arc(0,0,120,0,7); g.fillStyle = couleur(u.prenom); g.fill();
+    if (im) { g.save(); g.clip(); const s = Math.min(im.width, im.height); g.drawImage(im, (im.width-s)/2, (im.height-s)/2, s, s, -120, -120, 240, 240); g.restore(); }
+    else { g.fillStyle = INK; g.font = "900 italic 120px 'LGU Sans', sans-serif"; g.textBaseline = "middle"; g.fillText(initiale(u.prenom), 0, 8); g.textBaseline = "alphabetic"; }
+    g.beginPath(); g.arc(0,0,120,0,7); g.lineWidth = 12; g.strokeStyle = "#fff"; g.stroke(); g.restore(); };
+  rondAv(W/2-150, 520, moi, imMoi, -0.1); rondAv(W/2+150, 520, autres[0], imAutre, 0.1);
   g.beginPath(); g.arc(W/2, 520, 62, 0, 7); g.fillStyle = "#EE0001"; g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
   g.fillStyle = "#fff"; g.font = "64px sans-serif"; g.textBaseline = "middle"; g.fillText("❤", W/2, 526); g.textBaseline = "alphabetic";
-  // prénoms
   g.font = "900 italic 46px 'LGU Sans', sans-serif"; g.fillStyle = "#fff";
-  const noms = [DB.moi().prenom, ...autres.map(u=>u.prenom)];
+  const noms = [moi.prenom, ...autres.map(u=>u.prenom)];
   g.fillText(noms.length > 2 ? noms.slice(0,-1).join(", ") + " & " + noms.at(-1) : noms.join(" & "), W/2, 720);
-  // carte de l'adresse
   const cx = 110, cy = 780, cw = W-220, ch = 470;
   g.fillStyle = INK; roundRect(g, cx, cy+14, cw, ch, 34); g.fill();
   g.fillStyle = "#FFF8E6"; roundRect(g, cx, cy, cw, ch, 34); g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
-  const img = await chargerImage(a.photo);
   g.save(); roundRect(g, cx, cy, cw, 290, 34, true); g.clip();
   if (img) { const r = Math.max(cw/img.width, 290/img.height); g.drawImage(img, cx+(cw-img.width*r)/2, cy+(290-img.height*r)/2, img.width*r, img.height*r); }
   else { g.fillStyle = couleur(a.categorie); g.fillRect(cx, cy, cw, 290); g.fillStyle = INK; g.font = "400 48px 'LGU Pixel', monospace"; g.fillText((a.categorie||"").toUpperCase(), W/2, cy+165); }
@@ -759,7 +874,8 @@ async function captureMatch(a, autres){
   g.font = "900 italic " + (a.nom.length > 22 ? 54 : 70) + "px 'LGU Sans', sans-serif"; g.fillText(tronquer(g, a.nom, cw-60), cx+30, cy+372);
   g.font = "700 38px 'LGU Sans', sans-serif"; g.fillStyle = "#4b4438"; g.fillText(tronquer(g, sousTitre(a) + (a.prix ? " · " + a.prix : ""), cw-60), cx+30, cy+430);
   g.textAlign = "center"; g.fillStyle = "#FFCE18"; g.font = "400 26px 'LGU Pixel', monospace"; g.fillText("ON A LE MÊME GOÛT", W/2, H-40);
-  return new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error("capture")), "image/png"));
+  try { return await new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error("capture")), "image/png")); }
+  catch(e){ if (!sansImages) return captureMatch(a, autres, true); throw e; }   // image d'une autre origine : capture sans photo
 }
 function roundRect(g,x,y,w,h,r,hautSeul){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); if (hautSeul){ g.lineTo(x+w,y+h); g.lineTo(x,y+h); } else { g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); } g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function tronquer(g, t, max){ if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t+"…").width > max) t = t.slice(0,-1); return t+"…"; }
@@ -771,42 +887,44 @@ function confettis(){
 }
 
 /* =====================================================================
-   « J'ARRÊTE » : récap de la session avant de partir
+   « J'ARRÊTE » : récap + CONFIRMATION (seul moment où le CRM change)
    ===================================================================== */
-$("#btnStop").onclick = ouvrirRecap;
-function ouvrirRecap(){ rendreRecap(); show("#recap"); }
-function rendreRecap(){
-  const ids = session.oui.filter(id => DB.vote(id)?.v === "oui");
-  const n = ids.length;
-  $("#recapContenu").innerHTML = `
-    <div class="px" style="font-size:10px">Avant de partir</div>
-    <div class="titre-sec" style="font-size:32px">${n ? `Tu as validé ${n} adresse${n>1?"s":""}` : "Tu n'as rien validé cette fois"}</div>
-    <p class="desc">${n ? "Vérifie la liste. Une erreur ? Retire l'adresse : elle reprend son statut d'avant dans le CRM." : "Pas de souci, tu reprendras quand tu veux."}
-      ${session.non||session.bof ? `<br>Et aussi : <b>${session.non}</b> refusée${session.non>1?"s":""} · <b>${session.bof}</b> sans avis.` : ""}</p>
-    ${ids.map(id => { const a = PAR_ID[id], autres = DB.ouiDe(id); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${a.photo?"":esc(a.categorie||"")}</span>
+$("#btnStop").onclick = () => ouvrirRecap();
+function ouvrirRecap(reprise=false){ rendreRecap(reprise); show("#recap"); }
+function rendreRecap(reprise){
+  const liste = DB.enAttente(), n = liste.length;
+  const bloc = (titre, vs) => vs.length ? `<div class="titre-sec" style="font-size:19px;margin-top:10px">${titre} · ${vs.length}</div>` + vs.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
+      <span class="vign" ${vignette(a)}>${a.photos.length?"":esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
-        <div class="chips"><span class="chip vert">Accepté${ENV.mode==="simulation"?" (simulé)":""}</span>${autres.length?`<span class="chip jaune">❤ avec ${esc(autres.map(u=>u.prenom).join(", "))}</span>`:""}</div></div>
-      <button class="rond petit non" data-retirer="${esc(id)}" aria-label="Retirer" style="width:40px;height:40px">${ICONES.non}</button></div>`; }).join("")}`;
-  $("#recapBas").innerHTML = `<button class="btn noir full" id="recapOk">${n ? "C'est bon, je valide tout" : "J'ai fini"}</button><button class="btn blanc full" id="recapSuite">Je continue à swiper</button>`;
+        ${autres.length?`<div class="chips"><span class="chip jaune">❤ avec ${esc(autres.map(u=>u.prenom).join(", "))}</span></div>`:""}</div>
+      <button class="rond petit non" data-retirer="${esc(v.aid)}" aria-label="Retirer" style="width:40px;height:40px">${ICONES.non}</button></div>`; }).join("") : "";
+  $("#recapContenu").innerHTML = `
+    <div class="px" style="font-size:10px">${reprise ? "Tu n'avais pas terminé la dernière fois" : "Avant de partir"}</div>
+    <div class="titre-sec" style="font-size:32px">${n ? `Tu as validé ${n} adresse${n>1?"s":""}` : "Rien à confirmer"}</div>
+    <p class="desc">${n ? "Vérifie la liste. Une erreur ? Retire l'adresse. <b>Quand tu confirmes, ces adresses passent en « Accepté » dans le CRM.</b>" : "Pas de souci, tu reprendras quand tu veux."}
+      ${session.non||session.bof ? `<br>Et aussi : <b>${session.non}</b> refusée${session.non>1?"s":""} · <b>${session.bof}</b> sans avis.` : ""}</p>
+    ${bloc("✅ Je connais, je valide", liste.filter(v=>v.type!=="tester"))}
+    ${bloc("👀 Je veux tester", liste.filter(v=>v.type==="tester"))}`;
+  $("#recapBas").innerHTML = `<button class="btn noir full" id="recapOk">${n ? `Je confirme : ${n} en « Accepté »` : "J'ai fini"}</button><button class="btn blanc full" id="recapSuite">${reprise ? "Plus tard" : "Je continue à swiper"}</button>`;
   $$("[data-retirer]").forEach(b => b.onclick = () => {
     const id = b.dataset.retirer; DB.annuler(id);
-    session.oui = session.oui.filter(x => x!==id); historique = historique.filter(h => h.aid!==id);
-    if (PAR_ID[id]) pile.unshift(PAR_ID[id]);
-    toast("Retirée : " + PAR_ID[id].nom); rendreRecap(); rendrePile(); majPastille();
+    historique = historique.filter(h => h.aid!==id);
+    if (PAR_ID[id] && !pile.some(a => a.id===id)) pile.unshift(PAR_ID[id]);
+    toast("Retirée : " + PAR_ID[id].nom + " · rien n'est parti au CRM"); rendreRecap(reprise); rendrePile(); majPastille();
   });
   $("#recapOk").onclick = terminer;
   $("#recapSuite").onclick = () => show("#recap", false);
 }
 function terminer(){
-  const n = session.oui.length;
+  const r = DB.confirmer();
   $("#recapContenu").innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:30px">
     <div style="font-size:64px">🙌</div>
     <div class="titre-sec" style="font-size:34px">Merci ${esc(DB.moi().prenom)} !</div>
-    <p class="desc" style="font-size:16px">${n ? `${n} adresse${n>1?"s":""} validée${n>1?"s":""} et passée${n>1?"s":""} en « Accepté »${ENV.mode==="simulation"?" (simulation : rien n'a été envoyé au CRM)":""}.` : "Session terminée."}<br>Tu retrouves tout dans <b>Mes adresses</b>.</p></div>`;
+    <p class="desc" style="font-size:16px">${r.total ? `${r.total} adresse${r.total>1?"s":""} confirmée${r.total>1?"s":""} et passée${r.total>1?"s":""} en « Accepté »${ENV.mode==="simulation"?" (simulation : rien n'a été envoyé au CRM)":""}.` : "Session terminée."}<br>Tu retrouves tout dans <b>Mes adresses</b>.</p></div>`;
   $("#recapBas").innerHTML = `<button class="btn full" id="recapReprendre">Reprendre plus tard</button>`;
-  session = {oui:[], non:0, bof:0}; historique = [];
-  $("#recapReprendre").onclick = () => { show("#recap", false); aller("mes"); rendrePile(); };
+  session = {non:0, bof:0}; historique = [];
+  rendrePile();
+  $("#recapReprendre").onclick = () => { show("#recap", false); aller("mes"); };
 }
 
 /* =====================================================================
@@ -814,22 +932,27 @@ function terminer(){
    ===================================================================== */
 let filtreMes = "oui";
 function rendreMes(){
-  const tous = DB.mesVotes(), liste = tous.filter(v => v.v===filtreMes);
+  const tous = DB.mesVotes(), liste = tous.filter(v => v.v===filtreMes), att = DB.enAttente().length;
   const nb = k => tous.filter(v => v.v===k).length;
+  const NOMS = {oui:"Validées", non:"Refusées", bof:"Sans avis"};
   $("#mesListe").innerHTML = `
+    ${att ? `<div class="attente">⏳ ${att} validation${att>1?"s":""} à confirmer<button class="btn noir" id="mesConfirmer">Confirmer</button></div>` : ""}
     <p class="desc">Toutes tes décisions. Tu peux changer d'avis quand tu veux.</p>
-    <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${LIBELLE[k]}s · ${nb(k)}</button>`).join("").replace("Pas d'aviss","Sans avis")}</div>
+    <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${NOMS[k]} · ${nb(k)}</button>`).join("")}</div>
     ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${a.photo?"":esc(a.categorie||"")}</span>
+      <span class="vign" ${vignette(a)}>${a.photos.length?"":esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
-        <div class="chips">${autres.length ? `<span class="chip jaune">❤ aussi validée par ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : (v.v==="oui" ? `<span class="chip">Personne d'autre pour l'instant</span>` : "")}</div></div>
+        <div class="chips">${v.v==="oui" ? `<span class="chip">${v.type==="tester"?"👀 À tester":"✅ Je connais"}</span><span class="chip ${v.ok?"vert":""}">${v.ok?"Accepté":"⏳ À confirmer"}</span>` : ""}${autres.length ? `<span class="chip jaune">❤ aussi ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : ""}</div></div>
       <div class="mini">${["oui","non","bof"].map(k => `<button class="${k} ${v.v===k?"on":""}" data-chg="${esc(v.aid)}" data-k="${k}" aria-label="${LIBELLE[k]}">${ICONES[k]}</button>`).join("")}</div></div>`; }).join("")
     : `<div class="vide-liste">Rien ici pour l'instant.</div>`}`;
+  const c = $("#mesConfirmer"); if (c) c.onclick = () => ouvrirRecap();
   $$("#mesListe [data-f]").forEach(b => b.onclick = () => { filtreMes = b.dataset.f; rendreMes(); });
-  $$("#mesListe [data-chg]").forEach(b => b.onclick = () => {
+  $$("#mesListe [data-chg]").forEach(b => b.onclick = async () => {
     const aid = b.dataset.chg, k = b.dataset.k; if (DB.vote(aid)?.v === k) return;
-    const r = DB.voter(aid, k); majPastille();
-    toast(`${PAR_ID[aid].nom} : ${LIBELLE[k].toLowerCase()}${k==="oui" && r.crmChange ? " · Accepté dans le CRM" : (r.crmChange ? " · statut CRM remis comme avant" : "")}`);
+    let type = null;
+    if (k === "oui") { type = await demanderType(PAR_ID[aid]); if (!type) return; }
+    const r = DB.voter(aid, k, type); majPastille(); rendrePile();
+    toast(`${PAR_ID[aid].nom} : ${k==="oui" ? TYPE[type].toLowerCase()+" · à confirmer" : LIBELLE[k].toLowerCase()}${r.remis ? " · statut CRM remis comme avant" : ""}`);
     if (k==="oui" && r.autres.length) ouvrirMatch(PAR_ID[aid], r.autres);
     rendreMes();
   });
@@ -841,11 +964,11 @@ function rendreMes(){
 function majPastille(){ const n = DB.matchs().filter(m => m.avecMoi).length; const p = $("#pastMatch"); p.hidden = !n; p.textContent = n; }
 function rendreMatchs(){
   const M = DB.matchs(), avecMoi = M.filter(m => m.avecMoi), autres = M.filter(m => !m.avecMoi);
-  const bloc = m => `<div class="item">
-      <span class="vign" ${vignette(m.a)}>${m.a.photo?"":esc(m.a.categorie||"")}</span>
+  const bloc = m => { const t = m.votes.filter(v=>v.type==="tester").length, k = m.votes.length - t; return `<div class="item">
+      <span class="vign" ${vignette(m.a)}>${m.a.photos.length?"":esc(m.a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(m.a.nom)}</div><div class="s">${esc(sousTitre(m.a))}</div>
-        <div class="chips"><span class="chip">${esc(m.membres.map(u => u.id===S.session ? "Toi" : u.prenom).join(", "))}</span></div></div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="nb">${m.membres.length}</span><span class="avatars">${m.membres.slice(0,3).map(u=>avatar(u.prenom)).join("")}</span></div></div>`;
+        <div class="chips"><span class="chip">${esc(m.membres.map(u => u.id===S.session ? "Toi" : u.prenom).join(", "))}</span>${k?`<span class="chip">✅ ${k}</span>`:""}${t?`<span class="chip">👀 ${t}</span>`:""}</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="nb">${m.membres.length}</span><span class="avatars">${m.membres.slice(0,3).map(u=>avatar(u)).join("")}</span></div></div>`; };
   $("#matchsListe").innerHTML = `
     <p class="desc">Les adresses validées par au moins deux membres.</p>
     <div class="titre-sec" style="font-size:20px">Tes matchs · ${avecMoi.length}</div>
@@ -859,18 +982,22 @@ function rendreMatchs(){
    ===================================================================== */
 function rendreMoi(){
   const m = DB.moi(), v = DB.mesVotes(), nb = k => v.filter(x => x.v===k).length;
+  const simules = Object.values(S.users).filter(u => u.membre && !u.active && u.id !== m.id).map(u => u.prenom);
   $("#moiContenu").innerHTML = `
-    <div class="carte-membre">${avatar(m.prenom, "gros")}<div><div class="h1" style="font-size:28px">${esc(m.prenom)}</div><div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(m.email)}</div></div></div>
+    <div class="carte-membre">${avatar(m, "gros")}<div><div class="h1" style="font-size:28px">${esc(m.prenom)}</div>
+      ${m.email?`<div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(m.email)}</div>`:""}
+      <label class="lien" for="moiPhoto" style="cursor:pointer;font-size:13px">${m.photo ? "Changer ma photo" : "Ajouter ma photo"}</label><input id="moiPhoto" type="file" accept="image/*" hidden></div></div>
     <div class="stats"><div class="stat"><b>${nb("oui")}</b><span>Validées</span></div><div class="stat"><b>${nb("non")}</b><span>Refusées</span></div><div class="stat"><b>${DB.matchs().filter(x=>x.avecMoi).length}</b><span>Matchs</span></div></div>
     <div class="pile-btn">
       <button class="btn blanc full" id="moiTuto">Revoir le tuto</button>
       <button class="btn noir full" id="moiOut">Me déconnecter</button>
       ${ENV.mode==="simulation" ? `<div class="panel" style="margin-top:8px"><div class="px" style="font-size:10px;margin-bottom:6px">Mode simulation</div>
-        <p class="note" style="margin:0 0 10px">Comptes, swipes et statuts « Accepté » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les membres ${esc(MEMBRES_SIMULES.join(", "))} sont simulés pour montrer les matchs. ${ENV.source==="crm" ? `Adresses : échantillon de ${ADRESSES.length} fiches « En review » lues dans le CRM.` : `Adresses : données de démo.`}</p>
+        <p class="note" style="margin:0 0 10px">Comptes, swipes et statuts « Accepté » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les swipes de ${esc(simules.slice(0,6).join(", "))}${simules.length>6?"…":""} sont simulés pour montrer les matchs (ils disparaissent quand la personne se connecte). ${ENV.source==="crm" ? `Adresses : ${ADRESSES.length} fiches « En review » du CRM, avec leurs photos.` : `Adresses : données de démo.`}</p>
         <button class="lien" id="moiReset">Remettre la simulation à zéro</button></div>` : ""}
     </div>`;
+  $("#moiPhoto").onchange = async e => { try { const p = await lirePhoto(e.target.files[0]); if (p) { DB.setPhoto(p); rendreMoi(); toast("Photo enregistrée"); } } catch(x){ toast("Cette image ne passe pas, essaie une autre."); } };
   $("#moiTuto").onclick = ouvrirTuto;
-  $("#moiOut").onclick = () => { DB.deconnexion(); show("#main", false); show("#auth"); setModeAuth("in"); };
+  $("#moiOut").onclick = () => { DB.deconnexion(); membreChoisi = null; show("#main", false); show("#auth"); setModeAuth("in"); };
   const r = $("#moiReset"); if (r) r.onclick = () => { DB.reinitialiser(); entrer(); toast("Simulation remise à zéro"); };
 }
 
@@ -879,8 +1006,8 @@ function rendreMoi(){
    ===================================================================== */
 (function demarrer(){
   if (ENV.label) { $("#envBadge").textContent = ENV.label; show("#envBadge"); $("#app").classList.add("avec-env"); }
-  if (ENV.mode === "simulation") $("#authNote").innerHTML = "<b>Mode simulation :</b> ton compte et tes swipes restent dans ce navigateur, rien n'est envoyé au CRM. Crée un compte avec n'importe quel e-mail.";
-  setModeAuth(Object.values(S.users).some(u => !u.simule) ? "in" : "up");
+  if (ENV.mode === "simulation") $("#authNote").innerHTML = "<b>Mode simulation :</b> rien n'est envoyé au CRM. En vrai, tu te connectes avec ton e-mail et ton mot de passe habituels (les mêmes que pour le CRM / l'app LGU). Ici, à ta première connexion tu choisis un mot de passe de test.";
+  setModeAuth("in");
   if (DB.moi()) entrer(); else show("#auth");
 })();
 </script>
