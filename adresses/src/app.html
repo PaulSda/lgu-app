@@ -1004,6 +1004,17 @@ function rendreMoi(){
 /* =====================================================================
    DÉMARRAGE
    ===================================================================== */
+// Aperçu privé : les photos des lieux arrivent par paquets (fichiers photos-N.json à côté de la page)
+(async function chargerPaquets(){
+  const paquets = window.SWIPE_BUNDLES || []; if (!paquets.length) return;
+  for (const f of paquets) {
+    try {
+      const m = await (await fetch(f)).json();
+      ADRESSES.forEach(a => { a.photos = a.photos.map(p => m[p] || p); });
+      if (!$("#main").hidden && vue === "swipe" && !occupe) rendrePile();
+    } catch(e){}
+  }
+})();
 (function demarrer(){
   if (ENV.label) { $("#envBadge").textContent = ENV.label; show("#envBadge"); $("#app").classList.add("avec-env"); }
   if (ENV.mode === "simulation") $("#authNote").innerHTML = "<b>Mode simulation :</b> rien n'est envoyé au CRM. En vrai, tu te connectes avec ton e-mail et ton mot de passe habituels (les mêmes que pour le CRM / l'app LGU). Ici, à ta première connexion tu choisis un mot de passe de test.";

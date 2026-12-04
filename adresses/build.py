@@ -58,11 +58,11 @@ def crm(path):
     return [dict({k: r.get(k) for k in keep}, statut='en_review') for r in json.load(open(path, encoding='utf-8'))]
 
 
-def build(env, data, source, label, out, membres_=None):
+def build(env, data, source, label, out, membres_=None, paquets_=None):
     html = open(os.path.join(HERE, 'src', 'app.html'), encoding='utf-8').read()
     envjs = 'window.SWIPE_ENV=' + json.dumps({'env': env, 'mode': 'simulation', 'source': source, 'label': label}, ensure_ascii=False) + ';'
     datajs = 'window.SWIPE_DATA=' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + ';'
-    membresjs = 'window.SWIPE_MEMBRES=' + json.dumps(membres_ or membres(), ensure_ascii=False) + ';'
+    membresjs = 'window.SWIPE_MEMBRES=' + json.dumps(membres_ or membres(), ensure_ascii=False) + ';' + ('window.SWIPE_BUNDLES=' + json.dumps(paquets_) + ';' if paquets_ else '')
     for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', envjs), ('/*%%DATA%%*/', datajs), ('/*%%MEMBRES%%*/', membresjs)):
         assert html.count(tag) == 1, tag
         html = html.replace(tag, val)
@@ -78,6 +78,19 @@ if __name__ == '__main__':
     elif what == 'apercu':
         # apercu CHEMIN.json DOSSIER [photo_andy.webp] -> DOSSIER/index.html (les photos du JSON sont des chemins relatifs à DOSSIER)
         extra = {'andy': sys.argv[4]} if len(sys.argv) > 4 else None
-        build('test', crm(sys.argv[2]), 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(sys.argv[3], 'index.html'), membres(extra))
+        data = crm(sys.argv[2]); out = sys.argv[3]
+        # photos regroupées en paquets JSON (chemin -> data URI) pour limiter le nombre de fichiers
+        paquets, cur, taille, noms = [], {}, 0, []
+        for a in data:
+            for ph in a.get('photos') or []:
+                f = os.path.join(out, ph)
+                if os.path.exists(f):
+                    cur[ph] = 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode(); taille += len(cur[ph])
+                if taille > 3_500_000: paquets.append(cur); cur, taille = {}, 0
+        if cur: paquets.append(cur)
+        for i, pq in enumerate(paquets):
+            n = 'photos-%d.json' % (i + 1); noms.append(n)
+            json.dump(pq, open(os.path.join(out, n), 'w'))
+        build('test', data, 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(out, 'index.html'), membres(extra), noms)
     else:
         sys.exit('usage : build.py test | apercu CHEMIN.json')
