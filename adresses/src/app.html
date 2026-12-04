@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Swipe Ultime</title>
+<meta name="theme-color" content="#FFCE18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Swipe LGU">
+<style>
+/*%%FONTS%%*/
+:root{
+  --jaune:#FFCE18;--rouge:#EE0001;--cyan:#00DEB5;--ink:#16130e;--papier:#FFF8E6;--beton:#d6d2c9;
+  --vert:#1fae5b;--gris:#8a8478;
+  --f-title:'LGU Sans',-apple-system,system-ui,sans-serif;--f-px:'LGU Pixel','Courier New',monospace;--f-rock:'You Rock','LGU Sans',sans-serif;
+  --bw:2.5px;--sh:0 4px 0 var(--ink);--r:14px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--f-title);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  background:var(--beton) radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.4px) 0 0/7px 7px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#app{position:relative;max-width:480px;height:100%;height:100dvh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden}
+.px{font-family:var(--f-px);letter-spacing:.08em;text-transform:uppercase}
+.h1{font-weight:900;font-style:italic;letter-spacing:-.03em;line-height:.95}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:var(--bw) solid var(--ink);border-radius:var(--r);
+  background:var(--jaune);box-shadow:var(--sh);font-weight:900;font-style:italic;font-size:17px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.noir{background:var(--ink);color:#fff}.btn.blanc{background:#fff;color:var(--ink)}.btn.rouge{background:var(--rouge);color:#fff}
+.btn.full{width:100%}
+.lien{text-decoration:underline;font-weight:700;font-size:14px}
+.env{position:absolute;top:calc(env(safe-area-inset-top) + 4px);left:50%;transform:translateX(-50%);z-index:999;pointer-events:none;
+  background:var(--rouge);color:#fff;font:400 9px var(--f-px);letter-spacing:.14em;padding:3px 9px;border-radius:3px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+
+/* ---------- Connexion ---------- */
+#auth{flex:1;overflow:auto;padding:calc(env(safe-area-inset-top) + 36px) 22px 28px;display:flex;flex-direction:column;gap:18px}
+.logo{display:flex;flex-direction:column;gap:6px}
+.logo .h1{font-size:46px}
+.logo .h1 span{display:inline-block;background:var(--jaune);border:var(--bw) solid var(--ink);box-shadow:var(--sh);padding:2px 10px 4px;transform:rotate(-2deg);margin-top:4px}
+.logo .sous{font-size:15px;font-weight:500;max-width:30ch}
+.panel{background:var(--papier);border:var(--bw) solid var(--ink);border-radius:var(--r);box-shadow:var(--sh);padding:18px}
+.tabs{display:flex;border:var(--bw) solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.tabs button{flex:1;padding:10px 0;font-weight:800;font-style:italic;font-size:15px;background:#fff}
+.tabs button.on{background:var(--ink);color:#fff}
+.champ{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.champ label{font:400 10px var(--f-px);letter-spacing:.12em;text-transform:uppercase}
+.champ input{height:48px;border:var(--bw) solid var(--ink);border-radius:10px;padding:0 14px;background:#fff;font-size:16px;font-weight:600;outline:none}
+.champ input:focus{background:#fffbe6;box-shadow:0 0 0 3px var(--jaune)}
+.err{color:var(--rouge);font-weight:700;font-size:14px;min-height:18px;margin:2px 0 10px}
+.ok{color:var(--vert)}
+.note{font-size:12.5px;line-height:1.4;color:#4b4438}
+
+/* ---------- Structure principale ---------- */
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(env(safe-area-inset-top) + 22px) 16px 8px}
+header.top .t{font-weight:900;font-style:italic;font-size:24px;letter-spacing:-.03em}
+header.top .t small{display:block;font:400 9px var(--f-px);letter-spacing:.14em;font-style:normal;color:#4b4438}
+.stop{height:38px;padding:0 14px;border:var(--bw) solid var(--ink);border-radius:999px;background:#fff;box-shadow:0 3px 0 var(--ink);font-weight:900;font-style:italic;font-size:14px;white-space:nowrap}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;padding:4px 16px 24px;-webkit-overflow-scrolling:touch}
+nav.bas{display:flex;background:var(--ink);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+nav.bas button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;color:#bdb6a8;border-radius:10px;position:relative}
+nav.bas button svg{width:24px;height:24px}
+nav.bas button span{font:400 8.5px var(--f-px);letter-spacing:.1em;text-transform:uppercase}
+nav.bas button.on{color:var(--jaune)}
+nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--rouge);color:#fff;font:800 10px var(--f-title);display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* ---------- Pile de cartes ---------- */
+.compteur{display:flex;justify-content:space-between;align-items:center;padding:0 18px 6px;font:400 10px var(--f-px);letter-spacing:.12em;text-transform:uppercase}
+.deck{position:relative;flex:1;min-height:0;margin:0 16px}
+.card{position:absolute;inset:0;background:var(--papier);border:var(--bw) solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);
+  display:flex;flex-direction:column;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}
+.card.fond{pointer-events:none}
+.card .photo{position:relative;flex:1;min-height:70px;background:#ddd center/cover no-repeat;border-bottom:var(--bw) solid var(--ink)}
+.card .photo.vide{display:flex;align-items:center;justify-content:center;font:400 22px var(--f-px);letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:12px}
+.card .photo .cat{position:absolute;left:12px;top:12px;background:var(--jaune);border:2px solid var(--ink);border-radius:6px;padding:4px 8px 3px;font:400 10px var(--f-px);letter-spacing:.12em;text-transform:uppercase}
+.card .photo .deja{position:absolute;right:12px;top:12px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px}
+.card .infos{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px;flex:none}
+.card .nom{font-weight:900;font-style:italic;font-size:28px;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.card .ligne{font-weight:700;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.card .adr{font-size:13px;color:#4b4438;line-height:1.3}
+.card .insta{font-size:13px;font-weight:700;color:#4b4438}
+.tampon{position:absolute;top:26px;padding:6px 12px 4px;border:4px solid;border-radius:8px;font:400 30px var(--f-rock);letter-spacing:.02em;opacity:0;pointer-events:none;background:rgba(255,255,255,.85);z-index:3}
+.tampon.oui{left:18px;color:var(--vert);border-color:var(--vert);transform:rotate(-14deg)}
+.tampon.non{right:18px;color:var(--rouge);border-color:var(--rouge);transform:rotate(14deg)}
+.tampon.bof{left:50%;top:auto;bottom:40%;color:#555;border-color:#555;transform:translateX(-50%) rotate(-4deg);font-size:26px;white-space:nowrap}
+.actions{display:flex;justify-content:center;align-items:center;gap:14px;padding:16px 16px 12px}
+.rond{width:60px;height:60px;border-radius:50%;border:var(--bw) solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .08s}
+.rond:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.rond svg{width:28px;height:28px}
+.rond.petit{width:46px;height:46px}.rond.petit svg{width:21px;height:21px}
+.rond.non{color:var(--rouge)}.rond.oui{background:var(--vert);color:#fff}.rond.bof{color:#555}
+.rond:disabled{opacity:.35}
+.vide-deck{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+.vide-deck .h1{font-size:30px}
+
+/* ---------- Listes ---------- */
+.seg{display:flex;gap:6px;margin:4px 0 14px}
+.seg button{flex:1;height:38px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:800;font-size:13px}
+.seg button.on{background:var(--ink);color:#fff}
+.item{display:flex;gap:12px;align-items:center;background:var(--papier);border:2px solid var(--ink);border-radius:12px;padding:9px;margin-bottom:10px;box-shadow:0 3px 0 var(--ink)}
+.item .vign{width:58px;height:58px;border-radius:8px;border:2px solid var(--ink);background:#ddd center/cover;flex:none;display:flex;align-items:center;justify-content:center;font:400 8px var(--f-px);text-align:center;overflow:hidden}
+.item .txt{flex:1;min-width:0}
+.item .n{font-weight:900;font-style:italic;font-size:17px;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
+.item .s{font-size:12.5px;color:#4b4438;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1.5px solid var(--ink);background:#fff}
+.chip.jaune{background:var(--jaune)}.chip.vert{background:var(--vert);color:#fff;border-color:var(--vert)}
+.mini{display:flex;flex-direction:column;gap:4px;flex:none}
+.mini button{width:34px;height:30px;border:2px solid var(--ink);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center}
+.mini button svg{width:16px;height:16px}
+.mini button.on.oui{background:var(--vert);color:#fff}.mini button.on.non{background:var(--rouge);color:#fff}.mini button.on.bof{background:#bbb}
+.titre-sec{font-weight:900;font-style:italic;font-size:26px;letter-spacing:-.03em;margin:6px 0 4px}
+.desc{font-size:14px;margin:0 0 14px;color:#3a342a}
+.vide-liste{text-align:center;padding:40px 10px;font-weight:700;color:#4b4438}
+.avatars{display:flex}
+.av{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;margin-left:-8px;background:var(--jaune)}
+.av:first-child{margin-left:0}
+.nb{font-weight:900;font-style:italic;font-size:22px;flex:none;min-width:34px;text-align:center}
+
+/* ---------- Profil ---------- */
+.carte-membre{background:var(--jaune);border:var(--bw) solid var(--ink);border-radius:var(--r);box-shadow:var(--sh);padding:18px;display:flex;gap:14px;align-items:center;margin:6px 0 18px}
+.carte-membre .gros{width:64px;height:64px;font-size:26px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.stat{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:26px;font-style:italic;font-weight:900}
+.stat span{font:400 8.5px var(--f-px);letter-spacing:.1em;text-transform:uppercase}
+.pile-btn{display:flex;flex-direction:column;gap:12px}
+
+/* ---------- Superpositions ---------- */
+.over{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column}
+.over.sombre{background:rgba(22,19,14,.92);color:#fff}
+.over.papier{background:var(--beton) radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.4px) 0 0/7px 7px}
+.over .scroll{padding-top:calc(env(safe-area-inset-top) + 26px)}
+.bas-fixe{padding:12px 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:10px;background:inherit}
+
+/* Tuto */
+#tuto{background:var(--jaune)}
+#tuto .scroll{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+#tuto .etape{font:400 10px var(--f-px);letter-spacing:.14em}
+#tuto .h1{font-size:34px}
+#tuto p{font-size:16px;line-height:1.4;max-width:32ch;margin:0;font-weight:500}
+#tuto p b{font-weight:900}
+.scene{position:relative;width:200px;height:250px;margin:6px 0 4px;flex:none}
+.scene .card{inset:0}
+.scene .card .photo{background:linear-gradient(135deg,#FFE27A,#FF8A1F)}
+.fleche{position:absolute;font-size:34px;font-weight:900;color:var(--ink);opacity:.85;pointer-events:none}
+.points{display:flex;gap:6px;justify-content:center}
+.points i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.2)}.points i.on{background:var(--ink);width:22px;border-radius:4px}
+.legende{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:15px;align-items:center;max-width:320px}
+.legende .rond{width:40px;height:40px;box-shadow:0 2px 0 var(--ink)}.legende .rond svg{width:19px;height:19px}
+.essaie{font:400 10px var(--f-px);letter-spacing:.12em;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:5px 10px}
+@keyframes vaDroite{0%,15%{transform:none}55%,70%{transform:translate(150px,-10px) rotate(14deg);opacity:1}71%,100%{transform:none;opacity:0}}
+@keyframes vaGauche{0%,15%{transform:none}55%,70%{transform:translate(-150px,-10px) rotate(-14deg);opacity:1}71%,100%{transform:none;opacity:0}}
+@keyframes vaBas{0%,15%{transform:none}55%,70%{transform:translateY(160px);opacity:1}71%,100%{transform:none;opacity:0}}
+@keyframes tampon{0%,20%{opacity:0}45%,70%{opacity:1}71%,100%{opacity:0}}
+.anim-oui{animation:vaDroite 2.6s ease-in-out infinite}.anim-oui .tampon.oui{animation:tampon 2.6s infinite}
+.anim-non{animation:vaGauche 2.6s ease-in-out infinite}.anim-non .tampon.non{animation:tampon 2.6s infinite}
+.anim-bof{animation:vaBas 2.6s ease-in-out infinite}.anim-bof .tampon.bof{animation:tampon 2.6s infinite}
+
+/* Match */
+#match{align-items:center;justify-content:center;text-align:center;overflow:hidden}
+#match .contenu{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 22px;width:100%;max-height:100%;overflow:auto}
+#match .titre{font:400 54px/0.9 var(--f-rock);color:var(--jaune);transform:rotate(-4deg);text-shadow:0 4px 0 var(--rouge);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+#match .duo{display:flex;align-items:center;justify-content:center;margin:6px 0}
+#match .duo .av{width:92px;height:92px;font-size:36px;border:4px solid #fff;margin:0}
+#match .duo .av:first-child{animation:glisseG .7s .15s cubic-bezier(.2,1.4,.4,1) both;transform:rotate(-6deg)}
+#match .duo .av:last-child{animation:glisseD .7s .15s cubic-bezier(.2,1.4,.4,1) both;margin-left:-16px}
+#match .duo .coeur{position:relative;z-index:2;margin:0 -12px;width:52px;height:52px;border-radius:50%;background:var(--rouge);border:3px solid #fff;display:flex;align-items:center;justify-content:center;animation:pop .5s .55s cubic-bezier(.2,1.8,.4,1) both}
+#match .duo .coeur svg{width:26px;height:26px;color:#fff}
+#match .lieu{display:flex;gap:12px;align-items:center;background:var(--papier);color:var(--ink);border:var(--bw) solid #fff;border-radius:14px;padding:10px;text-align:left;width:100%;max-width:340px;animation:monte .5s .7s both}
+#match .lieu .vign{width:64px;height:64px;border-radius:9px;background:#ccc center/cover;border:2px solid var(--ink);flex:none}
+#match .phrase{font-size:17px;font-weight:600;max-width:30ch;animation:monte .5s .8s both}
+#match .phrase b{color:var(--jaune);font-weight:900}
+#match .boutons{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px;animation:monte .5s .9s both}
+#confettis{position:absolute;inset:0;z-index:1;pointer-events:none}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+@keyframes glisseG{0%{transform:translateX(-160px) rotate(-30deg);opacity:0}100%{transform:rotate(-6deg);opacity:1}}
+@keyframes glisseD{0%{transform:translateX(160px) rotate(30deg);opacity:0}100%{transform:rotate(6deg);opacity:1}}
+@keyframes monte{0%{transform:translateY(20px);opacity:0}100%{transform:none;opacity:1}}
+
+/* Toast */
+#toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translate(-50%,-14px);opacity:0;z-index:80;background:var(--ink);color:#fff;
+  padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;max-width:88%;text-align:center;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Bandeau TEST : on décale les hauts d'écran pour qu'il ne chevauche rien */
+#app.avec-env header.top{padding-top:calc(env(safe-area-inset-top) + 30px)}
+#app.avec-env #auth{padding-top:calc(env(safe-area-inset-top) + 44px)}
+#app.avec-env .over .scroll{padding-top:calc(env(safe-area-inset-top) + 34px)}
+#app.avec-env #toast{top:calc(env(safe-area-inset-top) + 84px)}
+
+/* Petits écrans (ex. Titan 2 : 412×360) */
+@media (max-height:640px){
+  header.top,#app.avec-env header.top{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:4px}
+  header.top .t{font-size:19px}
+  .actions{padding:8px 16px 6px;gap:10px}
+  .rond{width:48px;height:48px}.rond svg{width:22px;height:22px}.rond.petit{width:40px;height:40px}
+  .card .nom{font-size:21px}.card .infos{padding:8px 12px 10px;gap:3px}.card .adr,.card .insta{display:none}
+  .compteur{padding-bottom:3px}
+  nav.bas button{padding:4px 0 2px}nav.bas button svg{width:20px;height:20px}
+  #tuto .h1{font-size:26px}.scene{width:150px;height:180px}#tuto p{font-size:14px}
+  #match .titre{font-size:40px}#match .duo .av{width:70px;height:70px;font-size:28px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="env" id="envBadge" hidden></div>
+
+  <!-- CONNEXION / INSCRIPTION -->
+  <section id="auth" hidden>
+    <div class="logo">
+      <div class="px" style="font-size:10px">Le Guide Ultime · réservé aux membres</div>
+      <div class="h1">Le Swipe<br><span>Ultime</span></div>
+      <div class="sous">Le Tinder des adresses : tu valides, tu refuses, et on voit qui a le même goût que toi.</div>
+    </div>
+    <div class="panel">
+      <div class="tabs"><button data-mode="in" class="on">Connexion</button><button data-mode="up">Inscription</button></div>
+      <form id="authForm" novalidate>
+        <div class="champ" id="chPrenom" hidden><label for="fPrenom">Prénom</label><input id="fPrenom" autocomplete="given-name" maxlength="30"></div>
+        <div class="champ"><label for="fEmail">E-mail</label><input id="fEmail" type="email" autocomplete="email" inputmode="email"></div>
+        <div class="champ" id="chMdp"><label for="fMdp">Mot de passe</label><input id="fMdp" type="password" autocomplete="current-password"></div>
+        <div class="err" id="authErr"></div>
+        <button class="btn full" id="authGo" type="submit">Je me connecte</button>
+      </form>
+      <div style="text-align:center;margin-top:14px"><button class="lien" id="oubli">Mot de passe oublié ?</button></div>
+    </div>
+    <p class="note" id="authNote"></p>
+  </section>
+
+  <!-- APPLI -->
+  <section id="main" hidden>
+    <header class="top">
+      <div class="t" id="titreVue">Le Swipe <small>par Le Guide Ultime</small></div>
+      <button class="stop" id="btnStop">J'arrête ✋</button>
+    </header>
+
+    <div class="view" id="v-swipe">
+      <div class="compteur"><span id="cpt"></span><span id="cptOui"></span></div>
+      <div class="deck" id="deck"></div>
+      <div class="actions">
+        <button class="rond petit" id="aUndo" aria-label="Revenir en arrière" title="Revenir en arrière"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+        <button class="rond non" id="aNon" aria-label="Refuser"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button class="rond bof petit" id="aBof" aria-label="Pas d'avis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></button>
+        <button class="rond oui" id="aOui" aria-label="Valider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="view" id="v-mes" hidden><div class="scroll" id="mesListe"></div></div>
+    <div class="view" id="v-matchs" hidden><div class="scroll" id="matchsListe"></div></div>
+    <div class="view" id="v-moi" hidden><div class="scroll" id="moiContenu"></div></div>
+
+    <nav class="bas">
+      <button data-v="swipe" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="17" rx="2" transform="rotate(8 12 12)"/><rect x="5" y="4" width="12" height="17" rx="2" fill="currentColor" fill-opacity=".15"/></svg><span>Swiper</span></button>
+      <button data-v="mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg><span>Mes adresses</span></button>
+      <button data-v="matchs"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Matchs</span><i class="pastille" id="pastMatch" hidden></i></button>
+      <button data-v="moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/></svg><span>Moi</span></button>
+    </nav>
+  </section>
+
+  <!-- TUTO -->
+  <section class="over" id="tuto" hidden>
+    <div class="scroll" id="tutoContenu"></div>
+    <div class="bas-fixe" style="background:var(--jaune)">
+      <div class="points" id="tutoPoints"></div>
+      <button class="btn noir full" id="tutoSuite">Suivant</button>
+      <button class="lien" id="tutoPasser" style="align-self:center">Passer le tuto</button>
+    </div>
+  </section>
+
+  <!-- MATCH -->
+  <section class="over sombre" id="match" hidden>
+    <canvas id="confettis"></canvas>
+    <div class="contenu">
+      <div class="titre">C'est un<br>match !</div>
+      <div class="duo" id="matchDuo"></div>
+      <div class="lieu" id="matchLieu"></div>
+      <div class="phrase" id="matchPhrase"></div>
+      <div class="boutons">
+        <button class="btn full" id="matchPartage">📸 Partager la capture</button>
+        <button class="btn blanc full" id="matchSuite">Je continue à swiper</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RÉCAP « J'ARRÊTE » -->
+  <section class="over papier" id="recap" hidden>
+    <div class="scroll" id="recapContenu"></div>
+    <div class="bas-fixe" id="recapBas"></div>
+  </section>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+/*%%ENV%%*/
+/*%%DATA%%*/
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   Le Swipe Ultime : le Tinder des adresses du Guide Ultime
+   ENV.mode = "simulation" : tout reste dans le navigateur (comptes, swipes, statut CRM simulé).
+   Rien n'est jamais écrit dans Supabase dans ce mode.
+   ===================================================================== */
+const ENV = window.SWIPE_ENV || {env:"test",mode:"simulation",source:"demo",label:"TEST · SIMULATION"};
+const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id)}));
+const PAR_ID = Object.fromEntries(ADRESSES.map(a => [a.id, a]));
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COULEURS = ["#FFCE18","#00DEB5","#FF99B3","#6EA5FF","#FF7A1A","#c9a7ff"];
+const couleur = s => COULEURS[[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7) % COULEURS.length];
+const initiale = p => (String(p||"?").trim()[0]||"?").toUpperCase();
+const avatar = (p, cls="") => `<span class="av ${cls}" style="background:${couleur(p)}">${esc(initiale(p))}</span>`;
+const LIBELLE = {oui:"Validée", non:"Refusée", bof:"Pas d'avis"};
+
+/* ---------------- Stockage local (protégé : certains navigateurs le refusent) ---------------- */
+const CLE = "lgu-swipe-" + ENV.env + "-" + ENV.source + "-v1";
+const memoire = {};
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem(CLE)) || null; } catch(e){ return memoire[CLE] || null; } },
+  set(v){ try { localStorage.setItem(CLE, JSON.stringify(v)); } catch(e){ memoire[CLE] = v; } }
+};
+
+/* =====================================================================
+   COUCHE DONNÉES : SIMULATION
+   Même interface que la future version Supabase (auth e-mail/mot de passe,
+   table des swipes, passage en « Accepté » côté serveur).
+   ===================================================================== */
+const MEMBRES_SIMULES = ["Nora","Roch","Manon","Laura","Betti","Ezéchiel","Meriem"];
+async function hash(t){
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+  catch(e){ let h=0; for (const c of t) h=(h*33+c.charCodeAt(0))>>>0; return "x"+h; }
+}
+function etatInitial(){
+  // Quelques membres simulés ont déjà swipé : ça permet de voir les matchs tout de suite.
+  const users = {}, votes = [];
+  MEMBRES_SIMULES.forEach((p,i) => { users["sim"+i] = {id:"sim"+i, prenom:p, email:p.toLowerCase()+"@exemple.fr", simule:true}; });
+  let graine = 42; const rnd = () => (graine = (graine*16807) % 2147483647) / 2147483647;
+  ADRESSES.forEach(a => {
+    MEMBRES_SIMULES.forEach((p,i) => {
+      const r = rnd();
+      if (r < 0.13) votes.push({uid:"sim"+i, aid:a.id, v:"oui", t:Date.now()-864e5*(1+rnd()*9)});
+      else if (r < 0.19) votes.push({uid:"sim"+i, aid:a.id, v:"non", t:Date.now()-864e5*(1+rnd()*9)});
+    });
+  });
+  const crm = {}; // aid -> {statut, avant, par}
+  votes.filter(v=>v.v==="oui").forEach(v => { if (!crm[v.aid]) crm[v.aid] = {statut:"acceptee", avant:"en_review", par:v.uid, viaApp:true}; });
+  return {users, votes, crm, session:null, tuto:{}, journal:[]};
+}
+let S = store.get();
+if (!S || !S.users) { S = etatInitial(); store.set(S); }
+const save = () => store.set(S);
+
+const DB = {
+  moi: () => S.session && S.users[S.session] || null,
+  async inscription(prenom, email, mdp){
+    email = email.trim().toLowerCase(); prenom = prenom.trim();
+    if (!prenom) throw "Ton prénom, pour que les autres te reconnaissent.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw "Cet e-mail n'a pas l'air valide.";
+    if (mdp.length < 8) throw "Mot de passe : 8 caractères minimum.";
+    if (Object.values(S.users).some(u => u.email === email)) throw "Un compte existe déjà avec cet e-mail. Connecte-toi.";
+    const id = "u" + Date.now().toString(36);
+    S.users[id] = {id, prenom, email, mdp: await hash(email+"|"+mdp), cree:Date.now()};
+    S.session = id; save(); return S.users[id];
+  },
+  async connexion(email, mdp){
+    email = email.trim().toLowerCase();
+    const u = Object.values(S.users).find(x => x.email === email && !x.simule);
+    if (!u || u.mdp !== await hash(email+"|"+mdp)) throw "E-mail ou mot de passe incorrect.";
+    S.session = u.id; save(); return u;
+  },
+  deconnexion(){ S.session = null; save(); },
+  async oubli(email){
+    // En vrai : Supabase envoie un lien de réinitialisation par e-mail.
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) throw "Indique ton e-mail juste au-dessus.";
+    return true;
+  },
+  vote(aid){ const m = DB.moi(); return S.votes.find(v => v.uid === m.id && v.aid === aid) || null; },
+  // Pile : adresses « En review » (pas encore acceptées) + celles acceptées via l'appli (pour que les matchs restent possibles)
+  pile(){
+    const m = DB.moi(), deja = new Set(S.votes.filter(v=>v.uid===m.id).map(v=>v.aid));
+    return ADRESSES.filter(a => !deja.has(a.id) && (!S.crm[a.id] || S.crm[a.id].viaApp));
+  },
+  ouiDe(aid, saufMoi=true){
+    const m = DB.moi();
+    return S.votes.filter(v => v.aid===aid && v.v==="oui" && (!saufMoi || v.uid!==m.id)).map(v => S.users[v.uid]).filter(Boolean);
+  },
+  voter(aid, verdict){
+    const m = DB.moi();
+    S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
+    S.votes.push({uid:m.id, aid, v:verdict, t:Date.now()});
+    let crmChange = false;
+    if (verdict === "oui" && !S.crm[aid]) {
+      // SIMULATION de : UPDATE restaurants SET statut='acceptee' (fait côté serveur en prod)
+      S.crm[aid] = {statut:"acceptee", avant:(PAR_ID[aid]||{}).statut||"en_review", par:m.id, viaApp:true, t:Date.now()};
+      S.journal.push({t:Date.now(), aid, action:"→ Accepté", par:m.prenom}); crmChange = true;
+    }
+    if (verdict !== "oui") crmChange = DB._remettre(aid) || crmChange;
+    save();
+    return {autres: verdict==="oui" ? DB.ouiDe(aid) : [], crmChange};
+  },
+  annuler(aid){
+    const m = DB.moi();
+    S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
+    const r = DB._remettre(aid); save(); return r;
+  },
+  // Si plus personne n'a validé l'adresse, elle reprend son statut d'avant (uniquement si c'est l'appli qui l'avait acceptée)
+  _remettre(aid){
+    const c = S.crm[aid];
+    if (c && c.viaApp && !S.votes.some(v => v.aid===aid && v.v==="oui")) {
+      delete S.crm[aid]; S.journal.push({t:Date.now(), aid, action:"↩ "+(c.avant||"en_review")}); return true;
+    }
+    return false;
+  },
+  mesVotes(){ const m = DB.moi(); return S.votes.filter(v => v.uid===m.id && PAR_ID[v.aid]).sort((a,b)=>b.t-a.t); },
+  matchs(){
+    const par = {};
+    S.votes.filter(v => v.v==="oui" && PAR_ID[v.aid]).forEach(v => (par[v.aid] = par[v.aid] || []).push(v.uid));
+    return Object.entries(par).filter(([,u]) => u.length >= 2)
+      .map(([aid,u]) => ({a:PAR_ID[aid], membres:u.map(id=>S.users[id]).filter(Boolean), avecMoi:u.includes(S.session)}))
+      .sort((x,y) => (y.avecMoi-x.avecMoi) || (y.membres.length-x.membres.length));
+  },
+  tutoVu(){ return !!S.tuto[S.session]; }, setTuto(){ S.tuto[S.session] = true; save(); },
+  reinitialiser(){ const sess = S.session, users = S.users, tuto = S.tuto; S = etatInitial(); Object.assign(S.users, users); S.session = sess; S.tuto = tuto; save(); }
+};
+
+/* ---------------- Petits outils d'interface ---------------- */
+let toastT;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2600); }
+function show(id, on=true){ $(id).hidden = !on; }
+function sousTitre(a){ return [a.categorie, a.ville].filter(Boolean).join(" · "); }
+function vignette(a){ return a.photo ? `style="background-image:url('${esc(a.photo)}')"` : `style="background:${couleur(a.categorie)}"`; }
+
+/* =====================================================================
+   CONNEXION / INSCRIPTION
+   ===================================================================== */
+let modeAuth = "in";
+function setModeAuth(m){
+  modeAuth = m;
+  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.mode===m));
+  show("#chPrenom", m==="up");
+  $("#fMdp").autocomplete = m==="up" ? "new-password" : "current-password";
+  $("#authGo").textContent = m==="up" ? "Je crée mon compte" : "Je me connecte";
+  $("#authErr").textContent = ""; $("#authErr").classList.remove("ok");
+}
+$$(".tabs button").forEach(b => b.onclick = () => setModeAuth(b.dataset.mode));
+$("#authForm").onsubmit = async e => {
+  e.preventDefault();
+  const err = $("#authErr"); err.classList.remove("ok"); err.textContent = "";
+  try {
+    if (modeAuth === "up") await DB.inscription($("#fPrenom").value, $("#fEmail").value, $("#fMdp").value);
+    else await DB.connexion($("#fEmail").value, $("#fMdp").value);
+    $("#fMdp").value = "";
+    entrer();
+  } catch(x){ err.textContent = typeof x === "string" ? x : "Oups, réessaie."; }
+};
+$("#oubli").onclick = async () => {
+  const err = $("#authErr");
+  try { await DB.oubli($("#fEmail").value); err.classList.add("ok"); err.textContent = "C'est noté : un lien pour changer ton mot de passe part par e-mail."; }
+  catch(x){ err.classList.remove("ok"); err.textContent = x; }
+};
+
+/* =====================================================================
+   NAVIGATION
+   ===================================================================== */
+let vue = "swipe";
+const TITRES = {swipe:"Le Swipe", mes:"Mes adresses", matchs:"Matchs", moi:"Moi"};
+function aller(v){
+  vue = v;
+  $$("nav.bas button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
+  ["swipe","mes","matchs","moi"].forEach(x => show("#v-"+x, x===v));
+  $("#titreVue").innerHTML = esc(TITRES[v]) + "<small>par Le Guide Ultime</small>";
+  if (v==="mes") rendreMes(); if (v==="matchs") rendreMatchs(); if (v==="moi") rendreMoi();
+}
+$$("nav.bas button").forEach(b => b.onclick = () => aller(b.dataset.v));
+
+function entrer(){
+  show("#auth", false); show("#main", true);
+  session = {oui:[], non:0, bof:0}; historique = [];
+  pile = DB.pile(); melanger(pile);
+  aller("swipe"); rendrePile(); majPastille();
+  if (!DB.tutoVu()) ouvrirTuto();
+}
+
+/* =====================================================================
+   PILE DE CARTES + GESTES
+   ===================================================================== */
+let pile = [], historique = [], session = {oui:[], non:0, bof:0}, occupe = false;
+function melanger(t){ let g = Date.now() % 9973 + 1; for (let i=t.length-1;i>0;i--){ g = (g*16807)%2147483647; const j = g % (i+1); [t[i],t[j]] = [t[j],t[i]]; } }
+
+function htmlCarte(a, fond=false){
+  const autres = DB.ouiDe(a.id).length;
+  const ligne = [a.prix && `<span>${esc(a.prix)}</span>`, a.note && `<span>★ ${esc(String(a.note).replace(".",","))}${a.avis?` <small style="font-weight:500">(${Number(a.avis).toLocaleString("fr-FR")} avis)</small>`:""}</span>`, a.ville && `<span>📍 ${esc(a.ville)}</span>`].filter(Boolean).join("");
+  return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}">
+    <div class="photo${a.photo?"":" vide"}" ${a.photo?`style="background-image:url('${esc(a.photo)}')"`:`style="background:${couleur(a.categorie)}"`}>
+      ${a.photo?"":esc(a.categorie||"")}
+      ${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}
+      ${autres?`<span class="deja">❤ ${autres} membre${autres>1?"s":""}</span>`:""}
+    </div>
+    <div class="tampon oui">VALIDÉ</div><div class="tampon non">REFUSÉ</div><div class="tampon bof">PAS D'AVIS</div>
+    <div class="infos">
+      <div class="nom">${esc(a.nom)}</div>
+      ${ligne?`<div class="ligne">${ligne}</div>`:""}
+      ${a.adresse?`<div class="adr">${esc(a.adresse)}</div>`:""}
+      ${a.instagram?`<div class="insta">@${esc(String(a.instagram).replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//,"").replace(/\/.*$/,""))}</div>`:""}
+    </div></div>`;
+}
+function rendrePile(){
+  const d = $("#deck");
+  const visibles = pile.slice(0,3).reverse();
+  if (!pile.length) {
+    d.innerHTML = `<div class="vide-deck"><div class="h1">Plus rien à swiper !</div><p style="margin:0;font-size:15px">Tu as fait le tour des adresses à valider. Bravo.</p><button class="btn" id="finPile">Voir mon récap</button></div>`;
+    $("#finPile").onclick = ouvrirRecap;
+  } else {
+    d.innerHTML = visibles.map((a,i) => htmlCarte(a, i < visibles.length-1)).join("");
+    const cartes = [...d.querySelectorAll(".card")];
+    cartes.forEach((c,i) => { const rang = cartes.length-1-i; c.style.transform = `translateY(${rang*10}px) scale(${1-rang*0.04})`; });
+    activerGeste(cartes[cartes.length-1], decider);
+  }
+  const fait = session.oui.length + session.non + session.bof;
+  $("#cpt").textContent = pile.length ? `${pile.length} à swiper` : "";
+  $("#cptOui").textContent = fait ? `${session.oui.length} validée${session.oui.length>1?"s":""} aujourd'hui` : "";
+  $("#aUndo").disabled = !historique.length;
+  ["#aNon","#aBof","#aOui"].forEach(s => $(s).disabled = !pile.length);
+}
+
+/* Geste générique : droite = oui, gauche = non, bas = pas d'avis */
+function activerGeste(carte, surDecision){
+  if (!carte) return;
+  let x0=0, y0=0, dx=0, dy=0, actif=false;
+  const tampons = {oui:carte.querySelector(".tampon.oui"), non:carte.querySelector(".tampon.non"), bof:carte.querySelector(".tampon.bof")};
+  const majTampons = () => {
+    const bas = dy > 0 && dy > Math.abs(dx);
+    tampons.oui.style.opacity = !bas ? Math.max(0, Math.min(1, dx/90)) : 0;
+    tampons.non.style.opacity = !bas ? Math.max(0, Math.min(1, -dx/90)) : 0;
+    tampons.bof.style.opacity = bas ? Math.max(0, Math.min(1, dy/100)) : 0;
+  };
+  carte.onpointerdown = e => {
+    if (occupe) return;
+    actif = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0;
+    carte.setPointerCapture(e.pointerId); carte.style.transition = "none";
+  };
+  carte.onpointermove = e => {
+    if (!actif) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    carte.style.transform = `translate(${dx}px,${dy}px) rotate(${dx/16}deg)`;
+    majTampons();
+  };
+  const fin = () => {
+    if (!actif) return; actif = false;
+    const bas = dy > 0 && dy > Math.abs(dx);
+    if (!bas && dx > 100) surDecision("oui", carte);
+    else if (!bas && dx < -100) surDecision("non", carte);
+    else if (bas && dy > 110) surDecision("bof", carte);
+    else { carte.style.transition = "transform .3s cubic-bezier(.2,1.4,.4,1)"; carte.style.transform = ""; dx = dy = 0; majTampons(); }
+  };
+  carte.onpointerup = fin; carte.onpointercancel = fin;
+}
+function envoler(carte, verdict, puis){
+  occupe = true;
+  const t = carte.querySelector(".tampon."+verdict); if (t) t.style.opacity = 1;
+  carte.style.transition = "transform .38s ease-in, opacity .38s";
+  const W = innerWidth, H = innerHeight;
+  carte.style.transform = verdict==="oui" ? `translate(${W}px,-40px) rotate(28deg)` : verdict==="non" ? `translate(${-W}px,-40px) rotate(-28deg)` : `translate(0,${H}px) rotate(4deg)`;
+  carte.style.opacity = ".9";
+  setTimeout(() => { occupe = false; puis(); }, 360);
+}
+function decider(verdict, carteForcee){
+  if (occupe || !pile.length) return;
+  const a = pile[0];
+  const carte = carteForcee || $("#deck .card:not(.fond)");
+  envoler(carte, verdict, () => {
+    pile.shift();
+    const r = DB.voter(a.id, verdict);
+    historique.push({aid:a.id, verdict});
+    if (verdict==="oui") session.oui.push(a.id); else session[verdict]++;
+    rendrePile(); majPastille();
+    if (verdict==="oui") {
+      if (r.autres.length) ouvrirMatch(a, r.autres);
+      else if (r.crmChange) toast(ENV.mode==="simulation" ? "✓ Passée en « Accepté » dans le CRM (simulation)" : "✓ Passée en « Accepté » dans le CRM");
+    }
+  });
+}
+$("#aOui").onclick = () => decider("oui");
+$("#aNon").onclick = () => decider("non");
+$("#aBof").onclick = () => decider("bof");
+
+/* Retour en arrière : annule la dernière décision et remet la carte sur le dessus */
+$("#aUndo").onclick = () => {
+  if (occupe || !historique.length) return;
+  const {aid, verdict} = historique.pop();
+  const remis = DB.annuler(aid);
+  if (verdict==="oui") session.oui = session.oui.filter(x => x!==aid); else session[verdict] = Math.max(0, session[verdict]-1);
+  if (PAR_ID[aid]) pile.unshift(PAR_ID[aid]);
+  rendrePile(); majPastille();
+  const c = $("#deck .card:not(.fond)");
+  if (c) {
+    c.style.transition = "none";
+    c.style.transform = verdict==="oui" ? "translate(110%,-30px) rotate(25deg)" : verdict==="non" ? "translate(-110%,-30px) rotate(-25deg)" : "translateY(100%)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = "transform .4s cubic-bezier(.2,1.3,.4,1)"; c.style.transform = ""; }));
+  }
+  toast(`↩ Décision annulée : ${PAR_ID[aid]?.nom || ""}${remis ? " (statut CRM remis comme avant)" : ""}`);
+};
+
+/* Clavier (ordinateur) */
+document.addEventListener("keydown", e => {
+  if ($("#main").hidden || vue!=="swipe" || !$("#tuto").hidden || !$("#match").hidden || !$("#recap").hidden) return;
+  if (e.key==="ArrowRight") decider("oui"); else if (e.key==="ArrowLeft") decider("non"); else if (e.key==="ArrowDown") decider("bof");
+  else if ((e.key==="z" && (e.ctrlKey||e.metaKey)) || e.key==="Backspace") $("#aUndo").click();
+});
+
+/* =====================================================================
+   TUTO (au premier lancement, et dans Moi → Revoir le tuto)
+   ===================================================================== */
+const ICONES = {
+  oui:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
+  non:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  bof:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'
+};
+const carteDemo = (anim) => `<div class="scene"><div class="card ${anim}" id="demoCarte">
+  <div class="photo vide">TA PROCHAINE<br>ADRESSE</div>
+  <div class="tampon oui" style="font-size:20px;top:14px">VALIDÉ</div><div class="tampon non" style="font-size:20px;top:14px">REFUSÉ</div><div class="tampon bof" style="font-size:16px">PAS D'AVIS</div>
+  <div class="infos" style="padding:8px 10px"><div class="nom" style="font-size:18px">Chez Exemple</div><div class="ligne" style="font-size:11px">€€ · ★ 4,7 · 📍 Paris</div></div></div></div>`;
+const ETAPES = [
+  {html:()=>`<div class="etape">1 / 5</div><div class="h1">Salut ${esc(DB.moi()?.prenom||"")} !</div>
+     <p>Ici, tu passes en revue les adresses proposées au Guide Ultime. <b>Une carte = une adresse.</b> Tu la balaies du doigt pour donner ton verdict.</p>
+     <div class="legende" style="margin-top:8px">
+       <span class="rond oui">${ICONES.oui}</span><span><b>À droite</b> : validé</span>
+       <span class="rond non">${ICONES.non}</span><span><b>À gauche</b> : refusé</span>
+       <span class="rond bof">${ICONES.bof}</span><span><b>En bas</b> : pas d'avis</span>
+       <span class="rond">${ICONES.undo}</span><span><b>Flèche retour</b> : je me suis trompé</span>
+     </div>`},
+  {sens:"oui", html:()=>`<div class="etape">2 / 5</div><div class="h1" style="color:#0e7a3e">À droite :<br>validé</div>
+     ${carteDemo("anim-oui")}<p><b>Je connais et je valide</b>, ou <b>je veux tester</b>. L'adresse passe en statut <b>« Accepté »</b> dans le CRM.</p><span class="essaie">À toi : balaie la carte vers la droite</span>`},
+  {sens:"non", html:()=>`<div class="etape">3 / 5</div><div class="h1" style="color:var(--rouge)">À gauche :<br>refusé</div>
+     ${carteDemo("anim-non")}<p>Pas pour le Guide Ultime. Ton refus est enregistré, l'adresse ne repasse plus devant toi.</p><span class="essaie">À toi : balaie la carte vers la gauche</span>`},
+  {sens:"bof", html:()=>`<div class="etape">4 / 5</div><div class="h1">En bas :<br>pas d'avis</div>
+     ${carteDemo("anim-bof")}<p>Tu ne connais pas, ça ne t'inspire ni oui ni non : tu passes, sans rien décider.</p><span class="essaie">À toi : balaie la carte vers le bas</span>`},
+  {html:()=>`<div class="etape">5 / 5</div><div class="h1">Les matchs ❤</div>
+     <p>Quand <b>deux membres valident la même adresse</b>, c'est un match : animation, et tu peux <b>partager la capture</b>.</p>
+     <div class="legende" style="margin-top:6px">
+       <span class="rond">${ICONES.undo}</span><span><b>Retour</b> : annule ta dernière décision. Tu peux aussi tout changer dans <b>Mes adresses</b>.</span>
+       <span class="rond" style="font-size:20px">✋</span><span><b>J'arrête</b> : tu vois la liste de tout ce que tu as validé avant de partir.</span>
+     </div>`}
+];
+let etape = 0;
+function ouvrirTuto(){ etape = 0; show("#tuto"); rendreTuto(); }
+function rendreTuto(){
+  const E = ETAPES[etape];
+  $("#tutoContenu").innerHTML = E.html();
+  $("#tutoPoints").innerHTML = ETAPES.map((_,i)=>`<i class="${i===etape?"on":""}"></i>`).join("");
+  $("#tutoSuite").textContent = etape === ETAPES.length-1 ? "C'est parti !" : "Suivant";
+  const c = $("#demoCarte");
+  if (c && E.sens) {
+    // L'animation montre le geste ; dès qu'on touche la carte, elle s'arrête et on essaie soi-même.
+    c.addEventListener("pointerdown", () => { c.className = "card"; }, {capture:true});
+    activerGeste(c, (v, carte) => {
+      if (v === E.sens) envoler(carte, v, () => { etape++; rendreTuto(); });
+      else { carte.style.transition = "transform .3s"; carte.style.transform = ""; carte.querySelectorAll(".tampon").forEach(t=>t.style.opacity=0); toast("Pas tout à fait : essaie dans l'autre sens 😉"); }
+    });
+  }
+}
+$("#tutoSuite").onclick = () => { if (etape < ETAPES.length-1) { etape++; rendreTuto(); } else fermerTuto(); };
+$("#tutoPasser").onclick = fermerTuto;
+function fermerTuto(){ DB.setTuto(); show("#tuto", false); $("#toast").classList.remove("on"); }
+
+/* =====================================================================
+   MATCH (animation + capture à partager)
+   ===================================================================== */
+let matchCourant = null;
+function ouvrirMatch(a, autres){
+  const moi = DB.moi(); matchCourant = {a, autres};
+  const p = autres[0];
+  $("#matchDuo").innerHTML = avatar(moi.prenom) + `<span class="coeur"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>` + avatar(p.prenom);
+  $("#matchLieu").innerHTML = `<span class="vign" ${vignette(a)}></span><span><b style="font-style:italic;font-weight:900;font-size:18px">${esc(a.nom)}</b><br><small>${esc(sousTitre(a))}</small></span>`;
+  const noms = autres.map(u=>u.prenom);
+  const qui = noms.length===1 ? `<b>${esc(noms[0])}</b>` : noms.slice(0,-1).map(n=>`<b>${esc(n)}</b>`).join(", ") + ` et <b>${esc(noms.at(-1))}</b>`;
+  $("#matchPhrase").innerHTML = `Toi et ${qui} avez validé cette adresse. Vous avez bon goût.`;
+  show("#match"); confettis();
+}
+$("#matchSuite").onclick = () => show("#match", false);
+$("#matchPartage").onclick = async () => {
+  const b = $("#matchPartage"); b.disabled = true;
+  try {
+    const blob = await captureMatch(matchCourant.a, matchCourant.autres);
+    const fichier = new File([blob], "match-swipe-ultime.png", {type:"image/png"});
+    if (navigator.canShare && navigator.canShare({files:[fichier]})) {
+      await navigator.share({files:[fichier], title:"C'est un match !", text:`On a matché sur ${matchCourant.a.nom} 🔥`});
+    } else {
+      const u = URL.createObjectURL(blob), l = document.createElement("a");
+      l.href = u; l.download = fichier.name; document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(()=>URL.revokeObjectURL(u), 4000); toast("Capture enregistrée 📸");
+    }
+  } catch(e){ if (e && e.name !== "AbortError") toast("Impossible de créer la capture sur cet appareil."); }
+  b.disabled = false;
+};
+function chargerImage(src){
+  return new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(()=>ok(null), 5000); });
+}
+async function captureMatch(a, autres){
+  try { await Promise.all(["900 italic 40px 'LGU Sans'","400 40px 'You Rock'","400 20px 'LGU Pixel'"].map(f => document.fonts.load(f))); } catch(e){}
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), INK = "#16130e";
+  g.fillStyle = INK; g.fillRect(0,0,W,H);
+  // rayons
+  g.save(); g.translate(W/2, 520);
+  for (let i=0;i<24;i++){ g.rotate(Math.PI/12); g.fillStyle = i%2 ? "rgba(255,206,24,.07)" : "rgba(255,206,24,.0)"; g.beginPath(); g.moveTo(0,0); g.lineTo(-140,-1200); g.lineTo(140,-1200); g.fill(); }
+  g.restore();
+  g.textAlign = "center";
+  g.fillStyle = "#FFCE18"; g.font = "400 30px 'LGU Pixel', monospace"; g.fillText("LE SWIPE ULTIME · LE GUIDE ULTIME", W/2, 110);
+  g.save(); g.translate(W/2, 270); g.rotate(-0.07);
+  g.font = "400 150px 'You Rock', 'LGU Sans', sans-serif"; g.fillStyle = "#EE0001"; g.fillText("C'est un match !", 0, 10);
+  g.fillStyle = "#FFCE18"; g.fillText("C'est un match !", 0, 0); g.restore();
+  // avatars
+  const rondAv = (x, y, p, rot) => { g.save(); g.translate(x,y); g.rotate(rot); g.beginPath(); g.arc(0,0,120,0,7); g.fillStyle = couleur(p); g.fill(); g.lineWidth = 12; g.strokeStyle = "#fff"; g.stroke();
+    g.fillStyle = INK; g.font = "900 italic 120px 'LGU Sans', sans-serif"; g.textBaseline = "middle"; g.fillText(initiale(p), 0, 8); g.restore(); };
+  rondAv(W/2-150, 520, DB.moi().prenom, -0.1); rondAv(W/2+150, 520, autres[0].prenom, 0.1);
+  g.beginPath(); g.arc(W/2, 520, 62, 0, 7); g.fillStyle = "#EE0001"; g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
+  g.fillStyle = "#fff"; g.font = "64px sans-serif"; g.textBaseline = "middle"; g.fillText("❤", W/2, 526); g.textBaseline = "alphabetic";
+  // prénoms
+  g.font = "900 italic 46px 'LGU Sans', sans-serif"; g.fillStyle = "#fff";
+  const noms = [DB.moi().prenom, ...autres.map(u=>u.prenom)];
+  g.fillText(noms.length > 2 ? noms.slice(0,-1).join(", ") + " & " + noms.at(-1) : noms.join(" & "), W/2, 720);
+  // carte de l'adresse
+  const cx = 110, cy = 780, cw = W-220, ch = 470;
+  g.fillStyle = INK; roundRect(g, cx, cy+14, cw, ch, 34); g.fill();
+  g.fillStyle = "#FFF8E6"; roundRect(g, cx, cy, cw, ch, 34); g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
+  const img = await chargerImage(a.photo);
+  g.save(); roundRect(g, cx, cy, cw, 290, 34, true); g.clip();
+  if (img) { const r = Math.max(cw/img.width, 290/img.height); g.drawImage(img, cx+(cw-img.width*r)/2, cy+(290-img.height*r)/2, img.width*r, img.height*r); }
+  else { g.fillStyle = couleur(a.categorie); g.fillRect(cx, cy, cw, 290); g.fillStyle = INK; g.font = "400 48px 'LGU Pixel', monospace"; g.fillText((a.categorie||"").toUpperCase(), W/2, cy+165); }
+  g.restore();
+  g.fillStyle = INK; g.textAlign = "left";
+  g.font = "900 italic " + (a.nom.length > 22 ? 54 : 70) + "px 'LGU Sans', sans-serif"; g.fillText(tronquer(g, a.nom, cw-60), cx+30, cy+372);
+  g.font = "700 38px 'LGU Sans', sans-serif"; g.fillStyle = "#4b4438"; g.fillText(tronquer(g, sousTitre(a) + (a.prix ? " · " + a.prix : ""), cw-60), cx+30, cy+430);
+  g.textAlign = "center"; g.fillStyle = "#FFCE18"; g.font = "400 26px 'LGU Pixel', monospace"; g.fillText("ON A LE MÊME GOÛT", W/2, H-40);
+  return new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error("capture")), "image/png"));
+}
+function roundRect(g,x,y,w,h,r,hautSeul){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); if (hautSeul){ g.lineTo(x+w,y+h); g.lineTo(x,y+h); } else { g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); } g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function tronquer(g, t, max){ if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t+"…").width > max) t = t.slice(0,-1); return t+"…"; }
+function confettis(){
+  const cv = $("#confettis"), r = $("#app").getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
+  const g = cv.getContext("2d"), P = Array.from({length:110}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.6, vx:(Math.random()-.5)*3, vy:2+Math.random()*4, r:Math.random()*6.3, vr:(Math.random()-.5)*.3, c:["#FFCE18","#EE0001","#00DEB5","#fff","#FF99B3"][Math.floor(Math.random()*5)], w:6+Math.random()*7}));
+  let n = 0; (function f(){ g.clearRect(0,0,cv.width,cv.height); P.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.05; p.r+=p.vr; g.save(); g.translate(p.x,p.y); g.rotate(p.r); g.fillStyle=p.c; g.fillRect(-p.w/2,-p.w/4,p.w,p.w/2); g.restore(); });
+    if (++n < 260 && !$("#match").hidden) requestAnimationFrame(f); else g.clearRect(0,0,cv.width,cv.height); })();
+}
+
+/* =====================================================================
+   « J'ARRÊTE » : récap de la session avant de partir
+   ===================================================================== */
+$("#btnStop").onclick = ouvrirRecap;
+function ouvrirRecap(){ rendreRecap(); show("#recap"); }
+function rendreRecap(){
+  const ids = session.oui.filter(id => DB.vote(id)?.v === "oui");
+  const n = ids.length;
+  $("#recapContenu").innerHTML = `
+    <div class="px" style="font-size:10px">Avant de partir</div>
+    <div class="titre-sec" style="font-size:32px">${n ? `Tu as validé ${n} adresse${n>1?"s":""}` : "Tu n'as rien validé cette fois"}</div>
+    <p class="desc">${n ? "Vérifie la liste. Une erreur ? Retire l'adresse : elle reprend son statut d'avant dans le CRM." : "Pas de souci, tu reprendras quand tu veux."}
+      ${session.non||session.bof ? `<br>Et aussi : <b>${session.non}</b> refusée${session.non>1?"s":""} · <b>${session.bof}</b> sans avis.` : ""}</p>
+    ${ids.map(id => { const a = PAR_ID[id], autres = DB.ouiDe(id); return `<div class="item">
+      <span class="vign" ${vignette(a)}>${a.photo?"":esc(a.categorie||"")}</span>
+      <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
+        <div class="chips"><span class="chip vert">Accepté${ENV.mode==="simulation"?" (simulé)":""}</span>${autres.length?`<span class="chip jaune">❤ avec ${esc(autres.map(u=>u.prenom).join(", "))}</span>`:""}</div></div>
+      <button class="rond petit non" data-retirer="${esc(id)}" aria-label="Retirer" style="width:40px;height:40px">${ICONES.non}</button></div>`; }).join("")}`;
+  $("#recapBas").innerHTML = `<button class="btn noir full" id="recapOk">${n ? "C'est bon, je valide tout" : "J'ai fini"}</button><button class="btn blanc full" id="recapSuite">Je continue à swiper</button>`;
+  $$("[data-retirer]").forEach(b => b.onclick = () => {
+    const id = b.dataset.retirer; DB.annuler(id);
+    session.oui = session.oui.filter(x => x!==id); historique = historique.filter(h => h.aid!==id);
+    if (PAR_ID[id]) pile.unshift(PAR_ID[id]);
+    toast("Retirée : " + PAR_ID[id].nom); rendreRecap(); rendrePile(); majPastille();
+  });
+  $("#recapOk").onclick = terminer;
+  $("#recapSuite").onclick = () => show("#recap", false);
+}
+function terminer(){
+  const n = session.oui.length;
+  $("#recapContenu").innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:30px">
+    <div style="font-size:64px">🙌</div>
+    <div class="titre-sec" style="font-size:34px">Merci ${esc(DB.moi().prenom)} !</div>
+    <p class="desc" style="font-size:16px">${n ? `${n} adresse${n>1?"s":""} validée${n>1?"s":""} et passée${n>1?"s":""} en « Accepté »${ENV.mode==="simulation"?" (simulation : rien n'a été envoyé au CRM)":""}.` : "Session terminée."}<br>Tu retrouves tout dans <b>Mes adresses</b>.</p></div>`;
+  $("#recapBas").innerHTML = `<button class="btn full" id="recapReprendre">Reprendre plus tard</button>`;
+  session = {oui:[], non:0, bof:0}; historique = [];
+  $("#recapReprendre").onclick = () => { show("#recap", false); aller("mes"); rendrePile(); };
+}
+
+/* =====================================================================
+   MES ADRESSES (et changer d'avis)
+   ===================================================================== */
+let filtreMes = "oui";
+function rendreMes(){
+  const tous = DB.mesVotes(), liste = tous.filter(v => v.v===filtreMes);
+  const nb = k => tous.filter(v => v.v===k).length;
+  $("#mesListe").innerHTML = `
+    <p class="desc">Toutes tes décisions. Tu peux changer d'avis quand tu veux.</p>
+    <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${LIBELLE[k]}s · ${nb(k)}</button>`).join("").replace("Pas d'aviss","Sans avis")}</div>
+    ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
+      <span class="vign" ${vignette(a)}>${a.photo?"":esc(a.categorie||"")}</span>
+      <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
+        <div class="chips">${autres.length ? `<span class="chip jaune">❤ aussi validée par ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : (v.v==="oui" ? `<span class="chip">Personne d'autre pour l'instant</span>` : "")}</div></div>
+      <div class="mini">${["oui","non","bof"].map(k => `<button class="${k} ${v.v===k?"on":""}" data-chg="${esc(v.aid)}" data-k="${k}" aria-label="${LIBELLE[k]}">${ICONES[k]}</button>`).join("")}</div></div>`; }).join("")
+    : `<div class="vide-liste">Rien ici pour l'instant.</div>`}`;
+  $$("#mesListe [data-f]").forEach(b => b.onclick = () => { filtreMes = b.dataset.f; rendreMes(); });
+  $$("#mesListe [data-chg]").forEach(b => b.onclick = () => {
+    const aid = b.dataset.chg, k = b.dataset.k; if (DB.vote(aid)?.v === k) return;
+    const r = DB.voter(aid, k); majPastille();
+    toast(`${PAR_ID[aid].nom} : ${LIBELLE[k].toLowerCase()}${k==="oui" && r.crmChange ? " · Accepté dans le CRM" : (r.crmChange ? " · statut CRM remis comme avant" : "")}`);
+    if (k==="oui" && r.autres.length) ouvrirMatch(PAR_ID[aid], r.autres);
+    rendreMes();
+  });
+}
+
+/* =====================================================================
+   MATCHS : adresses validées par plusieurs membres
+   ===================================================================== */
+function majPastille(){ const n = DB.matchs().filter(m => m.avecMoi).length; const p = $("#pastMatch"); p.hidden = !n; p.textContent = n; }
+function rendreMatchs(){
+  const M = DB.matchs(), avecMoi = M.filter(m => m.avecMoi), autres = M.filter(m => !m.avecMoi);
+  const bloc = m => `<div class="item">
+      <span class="vign" ${vignette(m.a)}>${m.a.photo?"":esc(m.a.categorie||"")}</span>
+      <div class="txt"><div class="n">${esc(m.a.nom)}</div><div class="s">${esc(sousTitre(m.a))}</div>
+        <div class="chips"><span class="chip">${esc(m.membres.map(u => u.id===S.session ? "Toi" : u.prenom).join(", "))}</span></div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="nb">${m.membres.length}</span><span class="avatars">${m.membres.slice(0,3).map(u=>avatar(u.prenom)).join("")}</span></div></div>`;
+  $("#matchsListe").innerHTML = `
+    <p class="desc">Les adresses validées par au moins deux membres.</p>
+    <div class="titre-sec" style="font-size:20px">Tes matchs · ${avecMoi.length}</div>
+    ${avecMoi.length ? avecMoi.map(bloc).join("") : `<div class="vide-liste" style="padding:18px 10px">Pas encore de match. Continue à swiper !</div>`}
+    <div class="titre-sec" style="font-size:20px;margin-top:18px">Entre les autres membres · ${autres.length}</div>
+    ${autres.length ? autres.map(bloc).join("") : `<div class="vide-liste" style="padding:18px 10px">Rien pour l'instant.</div>`}`;
+}
+
+/* =====================================================================
+   MOI
+   ===================================================================== */
+function rendreMoi(){
+  const m = DB.moi(), v = DB.mesVotes(), nb = k => v.filter(x => x.v===k).length;
+  $("#moiContenu").innerHTML = `
+    <div class="carte-membre">${avatar(m.prenom, "gros")}<div><div class="h1" style="font-size:28px">${esc(m.prenom)}</div><div style="font-size:14px;font-weight:600;overflow-wrap:anywhere">${esc(m.email)}</div></div></div>
+    <div class="stats"><div class="stat"><b>${nb("oui")}</b><span>Validées</span></div><div class="stat"><b>${nb("non")}</b><span>Refusées</span></div><div class="stat"><b>${DB.matchs().filter(x=>x.avecMoi).length}</b><span>Matchs</span></div></div>
+    <div class="pile-btn">
+      <button class="btn blanc full" id="moiTuto">Revoir le tuto</button>
+      <button class="btn noir full" id="moiOut">Me déconnecter</button>
+      ${ENV.mode==="simulation" ? `<div class="panel" style="margin-top:8px"><div class="px" style="font-size:10px;margin-bottom:6px">Mode simulation</div>
+        <p class="note" style="margin:0 0 10px">Comptes, swipes et statuts « Accepté » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les membres ${esc(MEMBRES_SIMULES.join(", "))} sont simulés pour montrer les matchs. ${ENV.source==="crm" ? `Adresses : échantillon de ${ADRESSES.length} fiches « En review » lues dans le CRM.` : `Adresses : données de démo.`}</p>
+        <button class="lien" id="moiReset">Remettre la simulation à zéro</button></div>` : ""}
+    </div>`;
+  $("#moiTuto").onclick = ouvrirTuto;
+  $("#moiOut").onclick = () => { DB.deconnexion(); show("#main", false); show("#auth"); setModeAuth("in"); };
+  const r = $("#moiReset"); if (r) r.onclick = () => { DB.reinitialiser(); entrer(); toast("Simulation remise à zéro"); };
+}
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+(function demarrer(){
+  if (ENV.label) { $("#envBadge").textContent = ENV.label; show("#envBadge"); $("#app").classList.add("avec-env"); }
+  if (ENV.mode === "simulation") $("#authNote").innerHTML = "<b>Mode simulation :</b> ton compte et tes swipes restent dans ce navigateur, rien n'est envoyé au CRM. Crée un compte avec n'importe quel e-mail.";
+  setModeAuth(Object.values(S.users).some(u => !u.simule) ? "in" : "up");
+  if (DB.moi()) entrer(); else show("#auth");
+})();
+</script>
+</body>
+</html>
