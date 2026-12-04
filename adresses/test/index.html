@@ -300,6 +300,16 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <div class="bas-fixe" id="recapBas"></div>
   </section>
 
+  <!-- Capture (repli quand le partage direct n'est pas possible) -->
+  <section class="over sombre" id="capture" hidden>
+    <div class="scroll" style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+      <div class="h1" style="font-size:26px;color:var(--jaune)">Ta capture est prête</div>
+      <p style="margin:0;font-size:14px">Appui long sur l'image pour l'enregistrer ou la partager.</p>
+      <img id="captureImg" alt="Capture du match" style="width:100%;max-width:360px;border-radius:12px;border:3px solid #fff">
+    </div>
+    <div class="bas-fixe" style="background:transparent"><a class="btn full" id="captureDl" download="match-swipe-ultime.png">Télécharger</a><button class="btn blanc full" id="captureFermer">Fermer</button></div>
+  </section>
+
   <div id="toast"></div>
 </div>
 
@@ -616,7 +626,7 @@ $("#aUndo").onclick = () => {
 
 /* Clavier (ordinateur) */
 document.addEventListener("keydown", e => {
-  if ($("#main").hidden || vue!=="swipe" || !$("#tuto").hidden || !$("#match").hidden || !$("#recap").hidden) return;
+  if ($("#main").hidden || vue!=="swipe" || !$("#tuto").hidden || !$("#match").hidden || !$("#recap").hidden || !$("#capture").hidden) return;
   if (e.key==="ArrowRight") decider("oui"); else if (e.key==="ArrowLeft") decider("non"); else if (e.key==="ArrowDown") decider("bof");
   else if ((e.key==="z" && (e.ctrlKey||e.metaKey)) || e.key==="Backspace") $("#aUndo").click();
 });
@@ -695,18 +705,26 @@ $("#matchSuite").onclick = () => show("#match", false);
 $("#matchPartage").onclick = async () => {
   const b = $("#matchPartage"); b.disabled = true;
   try {
-    const blob = await captureMatch(matchCourant.a, matchCourant.autres);
+    var blob = await captureMatch(matchCourant.a, matchCourant.autres);
     const fichier = new File([blob], "match-swipe-ultime.png", {type:"image/png"});
     if (navigator.canShare && navigator.canShare({files:[fichier]})) {
-      await navigator.share({files:[fichier], title:"C'est un match !", text:`On a matché sur ${matchCourant.a.nom} 🔥`});
-    } else {
-      const u = URL.createObjectURL(blob), l = document.createElement("a");
-      l.href = u; l.download = fichier.name; document.body.appendChild(l); l.click(); l.remove();
-      setTimeout(()=>URL.revokeObjectURL(u), 4000); toast("Capture enregistrée 📸");
-    }
-  } catch(e){ if (e && e.name !== "AbortError") toast("Impossible de créer la capture sur cet appareil."); }
+      try { await navigator.share({files:[fichier], title:"C'est un match !", text:`On a matché sur ${matchCourant.a.nom} 🔥`}); }
+      catch(x){ if (x && x.name === "AbortError") throw x; montrerCapture(blob); }
+    } else montrerCapture(blob);
+  } catch(e){
+    if (e && e.name === "AbortError") {}
+    else if (e && e.blob) montrerCapture(e.blob);
+    else toast("Impossible de créer la capture sur cet appareil.");
+  }
   b.disabled = false;
 };
+let urlCapture;
+function montrerCapture(blob){
+  if (urlCapture) URL.revokeObjectURL(urlCapture);
+  urlCapture = URL.createObjectURL(blob);
+  $("#captureImg").src = urlCapture; $("#captureDl").href = urlCapture; show("#capture");
+}
+$("#captureFermer").onclick = () => show("#capture", false);
 function chargerImage(src){
   return new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; setTimeout(()=>ok(null), 5000); });
 }

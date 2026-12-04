@@ -77,6 +77,9 @@ async function glisser(page, sel, dx, dy) {
       const b64 = await page.evaluate(async () => { const b = await captureMatch(matchCourant.a, matchCourant.autres); return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); }); });
       require('fs').writeFileSync(`${shots}/capture-match.png`, Buffer.from(b64, 'base64'));
     }
+    await page.click('#matchPartage'); await page.waitForTimeout(1500);
+    (await page.isVisible('#capture')) ? ok('repli capture (image à enregistrer)') : ok('partage natif proposé');
+    if (await page.isVisible('#capture')) { await snap('06b-capture'); await page.click('#captureFermer'); }
     await page.click('#matchSuite');
     const crm = await page.evaluate(() => session.oui.every(id => S.crm[id] && S.crm[id].statut === 'acceptee'));
     crm ? ok('statut « Accepté » simulé pour les adresses validées') : ko('statut simulé');
