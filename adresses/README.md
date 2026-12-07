@@ -7,7 +7,7 @@ Appli séparée de l'appli LGU (dossier `adresses/`, ne touche ni `source/` ni l
 | **Officiel (unique)** : https://paulsda.github.io/lgu-app/adresses/ | **réel** : comptes LGU Drop, fiches « En review » du CRM, votes et statuts écrits dans le CRM |
 | `adresses/test/` | redirige vers le lien officiel (plus de version test, choix de Paul du 07/12/2026) |
 
-## Mode simulation (actuel)
+## Ancien mode simulation (avant le 07/12, encore constructible avec `build.py test`)
 Comptes, swipes, matchs et statut « Accepté » sont stockés **dans le navigateur**. **Rien n'est écrit dans Supabase.**
 Swipes des autres membres simulés pour montrer les matchs. Les fiches « En review » sont en clair dans le dépôt (public) : choix validé par Paul le 04/12/2026.
 Photos : servies par le stockage du CRM en version allégée (`/storage/v1/render/image/public/…?width=640`).
