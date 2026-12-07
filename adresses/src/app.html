@@ -218,6 +218,29 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 .attente{background:var(--jaune);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700;font-size:14px}
 .attente .btn{min-height:38px;font-size:14px;padding:0 12px;margin-left:auto;box-shadow:0 3px 0 var(--ink)}
 
+/* Pilotage (Paul) */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
+.kpi{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 6px;text-align:center}
+.kpi b{display:block;font-size:22px;font-style:italic;font-weight:900;line-height:1.1}
+.kpi span{font:400 8px var(--f-px);letter-spacing:.08em;text-transform:uppercase}
+.recherche{width:100%;height:42px;border:2px solid var(--ink);border-radius:999px;padding:0 16px;font:600 15px var(--f-title);background:#fff;margin-bottom:10px}
+.filtres{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.filtres button{flex:none;height:32px;padding:0 12px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:800;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.filtres button.on{background:var(--ink);color:#fff}
+.filtres .av{width:20px;height:20px;font-size:10px;margin:0;border-width:1.5px}
+.evt{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1.5px dashed rgba(22,19,14,.25)}
+.evt .av{width:36px;height:36px;margin:0;flex:none}
+.evt .t1{font-weight:800;font-size:14px;line-height:1.25}
+.evt .t2{font-size:12.5px;color:#4b4438;margin-top:2px}
+.evt .quand{margin-left:auto;font:400 9px var(--f-px);letter-spacing:.06em;white-space:nowrap;color:#4b4438;padding-top:3px}
+.tab-m{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:2px solid var(--ink);border-radius:12px;overflow:hidden}
+.tab-m th{font:400 8.5px var(--f-px);letter-spacing:.08em;text-transform:uppercase;text-align:right;padding:8px 6px;background:var(--jaune);border-bottom:2px solid var(--ink)}
+.tab-m th:first-child,.tab-m td:first-child{text-align:left}
+.tab-m td{padding:8px 6px;border-top:1px solid rgba(22,19,14,.15);text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.tab-m td:first-child{display:flex;align-items:center;gap:8px}
+.tab-m td .av{width:26px;height:26px;margin:0;font-size:11px}
+.tab-m tr{cursor:pointer}
+
 /* Bandeau TEST : on décale les hauts d'écran pour qu'il ne chevauche rien */
 #app.avec-env header.top{padding-top:calc(env(safe-area-inset-top) + 30px)}
 #app.avec-env #auth{padding-top:calc(env(safe-area-inset-top) + 44px)}
@@ -287,12 +310,14 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <div class="view" id="v-matchs" hidden><div class="scroll" id="matchsListe"></div></div>
     <div class="view" id="v-moi" hidden><div class="scroll" id="moiContenu"></div></div>
     <div class="view" id="v-suivi" hidden><div class="scroll" id="suiviContenu"></div></div>
+    <div class="view" id="v-pilotage" hidden><div class="scroll" id="pilotageContenu"></div></div>
 
     <nav class="bas">
       <button data-v="swipe" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="17" rx="2" transform="rotate(8 12 12)"/><rect x="5" y="4" width="12" height="17" rx="2" fill="currentColor" fill-opacity=".15"/></svg><span>Swiper</span></button>
       <button data-v="mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg><span>Mes adresses</span></button>
       <button data-v="matchs"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Matchs</span><i class="pastille" id="pastMatch" hidden></i></button>
       <button data-v="moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/></svg><span>Moi</span></button>
+      <button data-v="pilotage" id="navPilotage" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span>Pilotage</span></button>
       <button data-v="suivi" id="navSuivi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Suivi</span></button>
     </nav>
   </section>
@@ -442,6 +467,7 @@ function recalculer(st, aid, silencieux){
   const apres = oui >= SEUIL ? STATUT.valide : non >= SEUIL ? STATUT.refuse : "en_review";
   if (apres === "en_review") delete st.crm[aid]; else st.crm[aid] = apres;
   if (avant !== apres && !silencieux) st.journal.push({t:Date.now(), aid, de:avant, vers:apres, par:st.session});
+  if (avant !== apres && !silencieux && st.super) (st.journalCrm = st.journalCrm || []).unshift({aid, de:avant, vers:apres, par:st.session, t:Date.now()});
   return avant !== apres ? apres : null;
 }
 let S = store.get();
@@ -579,13 +605,19 @@ async function chargerLive(){
   }
   S.users = users; S.session = d.moi;
   S.votes = d.votes.filter(v => PAR_ID[v.restaurant_id]).map(v => ({uid:v.membre_email, aid:v.restaurant_id, v:v.verdict, type:v.type_oui, motif:v.motif_refus, com:v.commentaire||"", t:Date.parse(v.updated_at)}));
+  S.super = !!d.super; S.journalCrm = (d.journal || []).map(j => ({aid:j.restaurant_id, de:j.ancien_statut, vers:j.nouveau_statut, par:j.par_email, t:Date.parse(j.created_at)}));
   S.crm = {}; fiches.forEach(f => { if (f.statut && f.statut !== "en_review") S.crm[f.id] = f.statut; });
   save();
 }
 if (LIVE) {
   const envoyer = (corps, aid) => api(corps).then(r => {
     // le serveur fait foi pour le statut
-    if (r && r.statut) { if (r.statut === "en_review") delete S.crm[aid]; else S.crm[aid] = r.statut; save(); }
+    if (r && r.statut) {
+      const avant = S.crm[aid] || "en_review";
+      if (r.statut === "en_review") delete S.crm[aid]; else S.crm[aid] = r.statut;
+      if (avant !== r.statut && S.super) (S.journalCrm = S.journalCrm || []).unshift({aid, de:avant, vers:r.statut, par:S.session, t:Date.now()});
+      save();
+    }
   }).catch(e => { toast(e === "non_autorise" || e === "deconnecte" ? "Session expirée : reconnecte-toi." : "Pas de connexion : ton vote n'est pas parti. Réessaie."); });
   const voterLocal = DB.voter, annulerLocal = DB.annuler;
   Object.assign(DB, {
@@ -695,20 +727,20 @@ $("#oubli").onclick = async () => {
    NAVIGATION
    ===================================================================== */
 let vue = "swipe";
-const TITRES = {swipe:"Le Swipe", mes:"Mes adresses", matchs:"Matchs", moi:"Moi", suivi:"Suivi admin"};
+const TITRES = {swipe:"Le Swipe", mes:"Mes adresses", matchs:"Matchs", moi:"Moi", suivi:"Suivi admin", pilotage:"Pilotage"};
 function aller(v){
   vue = v;
   $$("nav.bas button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
-  ["swipe","mes","matchs","moi","suivi"].forEach(x => show("#v-"+x, x===v));
+  ["swipe","mes","matchs","moi","suivi","pilotage"].forEach(x => show("#v-"+x, x===v));
   $("#titreVue").innerHTML = esc(TITRES[v]) + "<small>par Le Guide Ultime</small>";
-  if (v==="mes") rendreMes(); if (v==="matchs") rendreMatchs(); if (v==="moi") rendreMoi(); if (v==="suivi") rendreSuivi();
+  if (v==="mes") rendreMes(); if (v==="matchs") rendreMatchs(); if (v==="moi") rendreMoi(); if (v==="suivi") rendreSuivi(); if (v==="pilotage") rendrePilotage();
 }
 $$("nav.bas button").forEach(b => b.onclick = () => aller(b.dataset.v));
 
 function entrer(){
   show("#auth", false); show("#main", true);
   session = {non:0, bof:0}; historique = [];
-  show("#navSuivi", DB.estAdmin());
+  show("#navPilotage", !!S.super); show("#navSuivi", DB.estAdmin() && !S.super);   // Paul : Pilotage (contient tout le Suivi)
   const p = DB.pile(), avec = p.filter(a => a.photos.length), sans = p.filter(a => !a.photos.length);
   melanger(avec); melanger(sans); pile = avec.concat(sans);   // les fiches avec photo passent d'abord
   aller("swipe"); rendrePile(); majPastille();
@@ -725,7 +757,7 @@ const nomInsta = i => String(i).replace(/^@/,"").replace(/^https?:\/\/(www\.)?in
 function htmlCarte(a, fond=false){
   const autres = DB.ouiDe(a.id).length, ph = vues(a);
   const ligne = [a.prix && `<span>${esc(a.prix)}</span>`, a.note && `<span>★ ${esc(String(a.note).replace(".",","))}${a.avis?` <small style="font-weight:500">(${Number(a.avis).toLocaleString("fr-FR")} avis)</small>`:""}</span>`, a.ville && `<span>📍 ${esc(a.ville)}</span>`].filter(Boolean).join("");
-  const maps = a.maps || (a.adresse ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a.nom + " " + a.adresse) : "");
+  const maps = lienMaps(a);
   return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}" data-i="0">
     <div class="photo${ph.length?"":" vide"}" ${ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
       ${ph.length>1 ? `<div class="dots">${ph.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>` : ""}
@@ -741,6 +773,19 @@ function htmlCarte(a, fond=false){
       ${a.instagram?`<div class="insta">@${esc(nomInsta(a.instagram))}</div>`:""}
       ${maps?`<a class="maps" href="${esc(maps)}" target="_blank" rel="noopener">Voir sur Google Maps ↗</a>`:""}
     </div></div>`;
+}
+/* Lien vers la fiche Google Maps (format officiel « Maps URLs ») :
+   1) identifiant Google du lieu (colonne google_place_id, ou extrait d'un ancien lien « place_id: ») + nom/adresse ;
+   2) sinon un vrai lien Google Maps déjà enregistré ; 3) sinon une recherche nom + adresse.
+   Les anciens liens « maps/place/?q=place_id:… » ne marchent plus chez Google ; les liens qui ne sont pas Google (réservation, Instagram…) sont ignorés. */
+function lienMaps(a){
+  const q = [a.nom, a.adresse || a.ville].filter(Boolean).join(" ");
+  const u = String(a.maps || "");
+  const m = u.match(/place_id[:=]([A-Za-z0-9_-]{10,})/);
+  const pid = a.place_id || (m && m[1]);
+  if (pid) return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q || a.nom || "") + "&query_place_id=" + encodeURIComponent(pid);
+  if (/^https?:\/\/((www\.)?google\.[a-z.]+\/maps\/place\/[^?\s]|maps\.google\.[a-z.]+\/\?cid=\d|goo\.gl\/maps\/|maps\.app\.goo\.gl\/|g\.page\/)/i.test(u)) return u;
+  return q ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) : "";
 }
 // Touche à gauche / à droite de la photo = photo précédente / suivante
 function photoSuivante(carte, sens){
@@ -1061,6 +1106,89 @@ function rendreSuivi(){
     <div class="seg">${Object.keys(NOMS).map(k => `<button data-s="${k}" class="${k===filtreSuivi?"on":""}">${NOMS[k]} · ${groupes[k].length}</button>`).join("")}</div>
     ${liste.length ? liste.map(ligne).join("") : `<div class="vide-liste">Rien ici pour l'instant.</div>`}`;
   $$("#suiviContenu [data-s]").forEach(b => b.onclick = () => { filtreSuivi = b.dataset.s; rendreSuivi(); });
+}
+
+/* =====================================================================
+   PILOTAGE (paul@guideultime.fr) : tout voir — fil de tous les votes, stats par membre, décisions du CRM
+   Le serveur ne renvoie l'historique des décisions qu'au super-admin.
+   ===================================================================== */
+let pil = {onglet:"activite", membre:"", verdict:"", q:"", n:60};
+function ilya(t){
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return "à l'instant"; if (s < 3600) return Math.floor(s/60) + " min"; if (s < 86400) return Math.floor(s/3600) + " h";
+  return new Date(t).toLocaleDateString("fr-FR", {day:"numeric", month:"short"});
+}
+function libVote(v){
+  if (v.v === "oui") return v.type === "tester" ? "👀 veut tester" : "✅ connaît et valide";
+  if (v.v === "non") return "❌ refuse · " + (v.motif === "teste_pas_bon" ? "testé, pas bon" : "autre");
+  return "🤷 pas d'avis";
+}
+function rendrePilotage(){
+  if (!S.super) return aller("swipe");
+  const V = S.votes.filter(v => PAR_ID[v.aid]);
+  const nom = id => (S.users[id] || {}).prenom || id;
+  const membres = Object.values(S.users).filter(u => V.some(v => v.uid === u.id));
+  const nbStat = st => Object.values(S.crm).filter(x => x === st).length;
+  const q = pil.q.trim().toLowerCase();
+  const okQ = v => !q || (PAR_ID[v.aid].nom || "").toLowerCase().includes(q) || nom(v.uid).toLowerCase().includes(q) || (v.com || "").toLowerCase().includes(q);
+  const head = `
+    <div class="kpis">
+      <div class="kpi"><b>${V.length}</b><span>Votes</span></div>
+      <div class="kpi"><b>${membres.length}</b><span>Membres actifs</span></div>
+      <div class="kpi"><b>${new Set(V.map(v => v.aid)).size}</b><span>Fiches votées</span></div>
+      <div class="kpi"><b>${V.filter(v=>v.v==="oui").length}</b><span>Validations</span></div>
+      <div class="kpi"><b>${V.filter(v=>v.v==="non").length}</b><span>Refus</span></div>
+      <div class="kpi"><b>${nbStat(STATUT.valide)}·${nbStat(STATUT.refuse)}</b><span>Team ✅·❌</span></div>
+    </div>
+    <div class="seg">${[["activite","Activité"],["membres","Membres"],["decisions","Décisions"],["fiches","En cours"]].map(([k,l]) => `<button data-o="${k}" class="${pil.onglet===k?"on":""}">${l}</button>`).join("")}</div>`;
+  let corps = "";
+  if (pil.onglet === "activite") {
+    const liste = V.filter(v => (!pil.membre || v.uid === pil.membre) && (!pil.verdict || v.v === pil.verdict) && okQ(v)).sort((a,b) => b.t - a.t);
+    corps = `<input class="recherche" id="pilQ" placeholder="Chercher une adresse, un membre, un commentaire…" value="${esc(pil.q)}">
+      <div class="filtres">${[["","Tous"],["oui","✅ Validés"],["non","❌ Refusés"],["bof","🤷 Sans avis"]].map(([k,l]) => `<button data-fv="${k}" class="${pil.verdict===k?"on":""}">${l}</button>`).join("")}</div>
+      <div class="filtres"><button data-fm="" class="${!pil.membre?"on":""}">Toute la team</button>${membres.sort((a,b)=>a.prenom.localeCompare(b.prenom,"fr")).map(u => `<button data-fm="${esc(u.id)}" class="${pil.membre===u.id?"on":""}">${avatar(u)}${esc(u.prenom)}</button>`).join("")}</div>
+      <p class="desc" style="margin:6px 0">${liste.length} vote${liste.length>1?"s":""}</p>
+      ${liste.slice(0, pil.n).map(v => { const a = PAR_ID[v.aid], st = DB.statut(v.aid); return `<div class="evt">${avatar(S.users[v.uid] || v.uid)}
+        <div style="min-width:0"><div class="t1">${esc(nom(v.uid))} · ${esc(libVote(v))}</div>
+          <div class="t2"><b>${esc(a.nom)}</b>${a.ville?` · ${esc(a.ville)}`:""}${st!=="en_review"?` · <span class="chip ${st===STATUT.valide?"vert":""}">${esc(STATUT_LIB[st]||st)}</span>`:""}</div>
+          ${v.com ? `<div class="t2">« ${esc(v.com)} »</div>` : ""}</div>
+        <span class="quand">${esc(ilya(v.t))}</span></div>`; }).join("") || `<div class="vide-liste">Aucun vote.</div>`}
+      ${liste.length > pil.n ? `<button class="btn blanc full" id="pilPlus" style="margin-top:12px">Voir plus</button>` : ""}`;
+  } else if (pil.onglet === "membres") {
+    const lignes = membres.map(u => { const m = V.filter(v => v.uid === u.id);
+      return {u, n:m.length, oui:m.filter(v=>v.v==="oui").length, tester:m.filter(v=>v.type==="tester").length, non:m.filter(v=>v.v==="non").length, bof:m.filter(v=>v.v==="bof").length, der:Math.max(...m.map(v=>v.t))}; })
+      .sort((a,b) => b.n - a.n);
+    corps = `<p class="desc">Qui swipe combien. Touche un membre pour voir tous ses votes.</p>
+      <table class="tab-m"><thead><tr><th>Membre</th><th>Votes</th><th>✅</th><th>👀</th><th>❌</th><th>🤷</th><th>Dernier</th></tr></thead><tbody>
+      ${lignes.map(l => `<tr data-voir="${esc(l.u.id)}"><td>${avatar(l.u)}${esc(l.u.prenom)}</td><td>${l.n}</td><td>${l.oui-l.tester}</td><td>${l.tester}</td><td>${l.non}</td><td>${l.bof}</td><td>${esc(ilya(l.der))}</td></tr>`).join("") || `<tr><td colspan="7">Personne n'a encore voté.</td></tr>`}
+      </tbody></table>
+      ${(() => { const absents = Object.values(S.users).filter(u => !V.some(v => v.uid === u.id)); return absents.length ? `<p class="desc" style="margin-top:12px">Pas encore de vote : ${esc(absents.map(u=>u.prenom).join(", "))}</p>` : ""; })()}`;
+  } else if (pil.onglet === "decisions") {
+    const J = (S.journalCrm || []).filter(j => PAR_ID[j.aid] && (!q || PAR_ID[j.aid].nom.toLowerCase().includes(q)));
+    corps = `<input class="recherche" id="pilQ" placeholder="Chercher une adresse…" value="${esc(pil.q)}">
+      <p class="desc">Chaque changement de statut fait par le Swipe dans le CRM, et les votes qui l'ont déclenché.</p>
+      ${J.map(j => { const a = PAR_ID[j.aid], vs = V.filter(v => v.aid === j.aid && v.v !== "bof"); return `<div class="item" style="align-items:flex-start">
+        <span class="vign" ${vignette(a)}></span>
+        <div class="txt"><div class="n">${esc(a.nom)}</div>
+          <div class="s">${esc(STATUT_LIB[j.de]||j.de)} → <b>${esc(STATUT_LIB[j.vers]||j.vers)}</b> · ${esc(ilya(j.t))} · ${esc(nom(j.par))}</div>
+          ${vs.map(v => `<div class="s">• ${esc(nom(v.uid))} : ${esc(libVote(v))}${v.com?` « ${esc(v.com)} »`:""}</div>`).join("")}</div></div>`; }).join("") || `<div class="vide-liste">Aucune fiche n'a encore changé de statut.</div>`}`;
+  } else {
+    const F = DB.suivi().filter(x => x.statut === "en_review" && (x.oui.length || x.non.length) && (!q || x.a.nom.toLowerCase().includes(q)))
+      .sort((a,b) => Math.max(b.oui.length,b.non.length) - Math.max(a.oui.length,a.non.length));
+    corps = `<input class="recherche" id="pilQ" placeholder="Chercher une adresse…" value="${esc(pil.q)}">
+      <p class="desc">Fiches « En review » qui ont déjà des votes, les plus proches des 3 en premier.</p>
+      ${F.map(x => `<div class="item" style="align-items:flex-start"><span class="vign" ${vignette(x.a)}></span>
+        <div class="txt"><div class="n">${esc(x.a.nom)}</div><div class="s">${esc(sousTitre(x.a))}</div>
+          <div class="chips"><span class="chip ${x.oui.length?"vert":""}">✅ ${x.oui.length}/${SEUIL}</span><span class="chip" style="${x.non.length?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}">❌ ${x.non.length}/${SEUIL}</span></div>
+          ${[...x.oui, ...x.non].map(v => `<div class="s">• ${esc(nom(v.uid))} : ${esc(libVote(v))}${v.com?` « ${esc(v.com)} »`:""}</div>`).join("")}</div></div>`).join("") || `<div class="vide-liste">Rien en cours.</div>`}`;
+  }
+  $("#pilotageContenu").innerHTML = `<p class="desc" style="margin-bottom:8px">Réservé à toi : tous les votes de la team, en détail.</p>` + head + corps;
+  $$("#pilotageContenu [data-o]").forEach(b => b.onclick = () => { pil.onglet = b.dataset.o; pil.n = 60; rendrePilotage(); });
+  $$("#pilotageContenu [data-fv]").forEach(b => b.onclick = () => { pil.verdict = b.dataset.fv; rendrePilotage(); });
+  $$("#pilotageContenu [data-fm]").forEach(b => b.onclick = () => { pil.membre = b.dataset.fm; rendrePilotage(); });
+  $$("#pilotageContenu [data-voir]").forEach(b => b.onclick = () => { pil.membre = b.dataset.voir; pil.onglet = "activite"; pil.verdict = ""; rendrePilotage(); });
+  const pq = $("#pilQ"); if (pq) pq.oninput = () => { const pos = pq.selectionStart; pil.q = pq.value; rendrePilotage(); const n = $("#pilQ"); n.focus(); n.setSelectionRange(pos, pos); };
+  const pp = $("#pilPlus"); if (pp) pp.onclick = () => { pil.n += 100; rendrePilotage(); };
 }
 
 /* =====================================================================

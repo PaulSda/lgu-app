@@ -9,6 +9,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const DROP_URL = Deno.env.get("DROP_URL") ?? "https://tqttnmqngvrsjuaokcql.supabase.co";
 const DROP_KEY = Deno.env.get("DROP_PUBLISHABLE_KEY") ?? "";
 const AUTORISES = new Set((Deno.env.get("SWIPE_EMAILS") ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+// Super-admin : voit l'onglet Pilotage (tous les votes, stats par membre, historique des décisions)
+const SUPER = new Set((Deno.env.get("SWIPE_SUPER") ?? "paul@guideultime.fr").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
 const SEUIL = 3;
 const VALIDE = "valide-par-la-team", REFUSE = "refuse-par-la-team", REVIEW = "en_review";
 const ORIGINES = ["https://paulsda.github.io", "http://localhost:8799"];
@@ -52,11 +54,11 @@ async function toutes<T>(q: (from: number, to: number) => PromiseLike<{ data: T[
 async function etat(email: string) {
   const [cats, votes, profils] = await Promise.all([
     toutes((a, b) => db.from("categories").select("nom").not("archived", "is", true).range(a, b)),
-    toutes((a, b) => db.from("swipe_votes").select("restaurant_id, membre_email, verdict, type_oui, motif_refus, commentaire, updated_at").range(a, b)),
+    toutes((a, b) => db.from("swipe_votes").select("restaurant_id, membre_email, verdict, type_oui, motif_refus, commentaire, created_at, updated_at").range(a, b)),
     db.from("swipe_profils").select("email, prenom, photo").then((r) => r.data ?? []),
   ]);
   const catOk = new Map((cats as { nom: string }[]).map((c) => [c.nom.toLowerCase(), c.nom]));
-  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, photos_lieu";
+  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, google_place_id, photos_lieu";
   const enReview = await toutes((a, b) => db.from("restaurants").select(champs).eq("statut", REVIEW).is("deleted_at", null).not("archived", "is", true).range(a, b));
   const votees = [...new Set((votes as { restaurant_id: string }[]).map((v) => v.restaurant_id))];
   const dejaLa = new Set(enReview.map((r: any) => r.id));
@@ -69,10 +71,13 @@ async function etat(email: string) {
     id: r.id, nom: r.nom, statut: r.statut,
     categorie: catOk.get(String(r.categorie ?? (r.categories_noms ?? [])[0] ?? "").toLowerCase()) ?? null,
     ville: r.ville && r.ville !== "Non précisée" ? r.ville : null, adresse: r.adresse || null, prix: r.fourchette_prix,
-    note: r.google_rating, avis: r.google_reviews_count, instagram: r.instagram, maps: r.google_maps_url,
+    note: r.google_rating, avis: r.google_reviews_count, instagram: r.instagram, maps: r.google_maps_url, place_id: r.google_place_id || null,
     photos: (r.photos_lieu ?? []).slice(0, 6),
   }));
-  return { moi: email, fiches, votes, profils };
+  const estSuper = SUPER.has(email);
+  let journal: unknown[] = [];
+  if (estSuper) journal = await toutes((a, b) => db.from("swipe_journal").select("restaurant_id, ancien_statut, nouveau_statut, par_email, created_at").order("id", { ascending: false }).range(a, b));
+  return { moi: email, super: estSuper, fiches, votes, profils, journal };
 }
 
 async function recalculer(rid: string, email: string) {
