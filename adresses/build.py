@@ -81,6 +81,17 @@ def build(env, data, source, label, out, membres_=None, paquets_=None):
     print(env, '->', os.path.relpath(out, ROOT), '(%d adresses, %s)' % (len(data), source))
 
 
+def build_live(envd, membres_, out):
+    html = open(os.path.join(HERE, 'src', 'app.html'), encoding='utf-8').read()
+    for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', 'window.SWIPE_ENV=' + json.dumps(envd, ensure_ascii=False) + ';'),
+                     ('/*%%DATA%%*/', 'window.SWIPE_DATA=[];'), ('/*%%MEMBRES%%*/', 'window.SWIPE_MEMBRES=' + json.dumps(membres_, ensure_ascii=False) + ';')):
+        assert html.count(tag) == 1, tag
+        html = html.replace(tag, val)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'w', encoding='utf-8').write(html)
+    print('reel ->', out, '(%d membres)' % len(membres_))
+
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'test'
     if what == 'test':
@@ -90,6 +101,21 @@ if __name__ == '__main__':
             build('test', crm(sys.argv[2]), 'crm', 'TEST · SIMULATION · RIEN N\'EST ENVOYÉ AU CRM', os.path.join(HERE, 'test', 'index.html'))
         else:
             build('test', demo(), 'demo', 'TEST · SIMULATION · DÉMO', os.path.join(HERE, 'test', 'index.html'))
+    elif what == 'reel':
+        # reel [DOSSIER_SORTIE] : version branchée (connexion LGU Drop + fonction serveur du CRM). Aucune donnée embarquée.
+        # Réglages et e-mails dans adresses/supabase/config.local.json et membres.local.json (hors dépôt).
+        import hashlib
+        cfg = json.load(open(os.path.join(HERE, 'supabase', 'config.local.json')))
+        assert cfg.get('dropKey'), 'clé publique LGU Drop manquante dans config.local.json'
+        mem = json.load(open(os.path.join(HERE, 'supabase', 'membres.local.json')))
+        base = {m[0].replace('m-', ''): m for m in [(x['id'], x) for x in membres()]}
+        liste = []
+        for email, (prenom, mid) in mem.items():
+            photo = base.get(mid, (None, {}))[1].get('photo') if mid else None
+            liste.append({'h': hashlib.sha256(email.strip().lower().encode()).hexdigest(), 'prenom': prenom, 'photo': photo})
+        out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'test')
+        html_env = {'env': 'test', 'mode': 'live', 'source': 'live', 'label': 'TEST · VRAIES DONNÉES DU CRM', 'api': cfg['api'], 'dropUrl': cfg['dropUrl'], 'dropKey': cfg['dropKey']}
+        build_live(html_env, liste, os.path.join(out, 'index.html'))
     elif what == 'apercu':
         # apercu CHEMIN.json DOSSIER [photo_andy.webp] -> DOSSIER/index.html (les photos du JSON sont des chemins relatifs à DOSSIER)
         extra = {'andy': sys.argv[4]} if len(sys.argv) > 4 else None

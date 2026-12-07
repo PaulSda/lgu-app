@@ -355,6 +355,10 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     </div>
   </section>
 
+  <section class="over papier" id="chargement" hidden style="align-items:center;justify-content:center;text-align:center;gap:14px">
+    <div class="h1" style="font-size:30px">Le Swipe</div><div class="px" style="font-size:10px" id="chargementTxt">Chargement des adresses…</div>
+  </section>
+
   <div id="toast"></div>
 </div>
 
@@ -374,6 +378,7 @@ const ENV = window.SWIPE_ENV || {env:"test",mode:"simulation",source:"demo",labe
 const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id), photos:(a.photos && a.photos.length) ? a.photos : (a.photo ? [a.photo] : [])}));
 const MEMBRES = window.SWIPE_MEMBRES || [];
 const PAR_ID = Object.fromEntries(ADRESSES.map(a => [a.id, a]));
+const LIVE = ENV.mode === "live";
 // Avec des paquets de photos, on n'affiche que les photos déjà arrivées (jamais de case vide)
 const vues = a => window.SWIPE_BUNDLES ? a.photos.filter(p => /^(data:|blob:|https?:)/.test(p)) : a.photos;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -519,6 +524,98 @@ const DB = {
   }
 };
 
+/* =====================================================================
+   MODE RÉEL (ENV.mode = "live")
+   - connexion avec les identifiants LGU Drop (Supabase tqttnmqngvrsjuaokcql), réservée aux admins LGU Drop
+   - fiches, votes, profils : fonction serveur « swipe » du CRM, qui applique la règle des 3 votes
+   L'interface garde le même état local (S) ; chaque action est envoyée au serveur, qui fait foi.
+   ===================================================================== */
+const allege = u => typeof u === "string" && u.includes("/storage/v1/object/public/") ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + "?width=640&quality=60" : u;
+const CLE_JETON = "lgu-swipe-jeton-" + ENV.env;
+const jeton = {
+  get(){ try { return JSON.parse(localStorage.getItem(CLE_JETON)); } catch(e){ return memoire[CLE_JETON] || null; } },
+  set(v){ try { v ? localStorage.setItem(CLE_JETON, JSON.stringify(v)) : localStorage.removeItem(CLE_JETON); } catch(e){ memoire[CLE_JETON] = v; } }
+};
+async function dropAuth(chemin, corps){
+  const r = await fetch(ENV.dropUrl + "/auth/v1/" + chemin, {method:"POST", headers:{"Content-Type":"application/json", apikey:ENV.dropKey}, body:JSON.stringify(corps)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw d;
+  return d;
+}
+async function jetonValide(){
+  let j = jeton.get(); if (!j) return null;
+  if (Date.now()/1000 > (j.expires_at || 0) - 60) {
+    try { const d = await dropAuth("token?grant_type=refresh_token", {refresh_token:j.refresh_token}); j = {access_token:d.access_token, refresh_token:d.refresh_token, expires_at:d.expires_at || Math.floor(Date.now()/1000)+d.expires_in}; jeton.set(j); }
+    catch(e){ jeton.set(null); return null; }
+  }
+  return j.access_token;
+}
+async function api(corps){
+  const t = await jetonValide(); if (!t) throw "deconnecte";
+  const r = await fetch(ENV.api, {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + t}, body:JSON.stringify(corps)});
+  if (r.status === 401) { jeton.set(null); throw "non_autorise"; }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw d.erreur || "serveur";
+  return d;
+}
+async function sha(t){ return await hash(String(t).trim().toLowerCase()); }
+// Charge tout depuis le CRM et remplit l'état local
+async function chargerLive(){
+  const d = await api({action:"etat"});
+  const fiches = d.fiches.map(f => ({...f, id:String(f.id), photos:(f.photos||[]).map(allege)}));
+  ADRESSES.splice(0, ADRESSES.length, ...fiches);
+  Object.keys(PAR_ID).forEach(k => delete PAR_ID[k]); fiches.forEach(f => PAR_ID[f.id] = f);
+  const parHash = {}; for (const m of MEMBRES) if (m.h) parHash[m.h] = m;
+  const emails = new Set([d.moi, ...d.votes.map(v => v.membre_email), ...d.profils.map(p => p.email)]);
+  const profils = Object.fromEntries(d.profils.map(p => [p.email, p]));
+  const users = {};
+  for (const e of emails) {
+    const m = parHash[await sha(e)] || {}, p = profils[e] || {};
+    users[e] = {id:e, email:e, prenom:p.prenom || m.prenom || e.split("@")[0].replace(/[._-].*/,"").replace(/^./, c => c.toUpperCase()), photo:p.photo || m.photo || null, crm:true, active:true};
+  }
+  S.users = users; S.session = d.moi;
+  S.votes = d.votes.filter(v => PAR_ID[v.restaurant_id]).map(v => ({uid:v.membre_email, aid:v.restaurant_id, v:v.verdict, type:v.type_oui, motif:v.motif_refus, com:v.commentaire||"", t:Date.parse(v.updated_at)}));
+  S.crm = {}; fiches.forEach(f => { if (f.statut && f.statut !== "en_review") S.crm[f.id] = f.statut; });
+  save();
+}
+if (LIVE) {
+  const envoyer = (corps, aid) => api(corps).then(r => {
+    // le serveur fait foi pour le statut
+    if (r && r.statut) { if (r.statut === "en_review") delete S.crm[aid]; else S.crm[aid] = r.statut; save(); }
+  }).catch(e => { toast(e === "non_autorise" || e === "deconnecte" ? "Session expirée : reconnecte-toi." : "Pas de connexion : ton vote n'est pas parti. Réessaie."); });
+  const voterLocal = DB.voter, annulerLocal = DB.annuler;
+  Object.assign(DB, {
+    estAdmin: () => !!DB.moi(),   // tous les comptes autorisés (admins LGU Drop) sont admins du Swipe
+    async connexion(email, mdp){
+      email = String(email||"").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw "Ton e-mail LGU Drop.";
+      if (!mdp) throw "Ton mot de passe.";
+      let d;
+      try { d = await dropAuth("token?grant_type=password", {email, password:mdp}); }
+      catch(e){ throw "E-mail ou mot de passe incorrect (ce sont tes identifiants LGU Drop)."; }
+      jeton.set({access_token:d.access_token, refresh_token:d.refresh_token, expires_at:d.expires_at || Math.floor(Date.now()/1000)+d.expires_in});
+      try { await chargerLive(); }
+      catch(e){ jeton.set(null); throw e === "non_autorise" ? "Ce compte n'a pas accès au Swipe (réservé aux admins LGU Drop)." : "Impossible de joindre le CRM, réessaie."; }
+      return DB.moi();
+    },
+    async oubli(email){
+      email = String(email||"").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw "Indique ton e-mail juste au-dessus.";
+      await dropAuth("recover", {email}).catch(() => {});
+    },
+    deconnexion(){ jeton.set(null); S.session = null; save(); },
+    setPhoto(photo){ DB.moi().photo = photo; save(); envoyer({action:"profil", photo}); },
+    setPrenom(prenom){ DB.moi().prenom = prenom; save(); envoyer({action:"profil", prenom}); },
+    voter(aid, verdict, extra={}){
+      const r = voterLocal(aid, verdict, extra);
+      envoyer({action:"voter", id:aid, verdict, type:extra.type, motif:extra.motif, com:extra.com}, aid);
+      return r;
+    },
+    annuler(aid){ const c = annulerLocal(aid); envoyer({action:"annuler", id:aid}, aid); return c; },
+    reinitialiser(){}
+  });
+}
+
 /* ---------------- Petits outils d'interface ---------------- */
 let toastT;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2800); }
@@ -547,6 +644,12 @@ function rendreMembres(){
   $$("#membres [data-m]").forEach(b => b.onclick = () => { membreChoisi = b.dataset.m; rendreAuth(); setTimeout(()=>$("#fMdp").focus(), 50); });
 }
 function rendreAuth(){
+  if (LIVE) {
+    $(".tabs").hidden = true; show("#blocMembres", false); show("#quiChoisi", false); show("#chPrenom", false); show("#chPhoto", false);
+    show("#chEmail"); show("#chMdp"); $("#lblMdp").textContent = "Mot de passe"; $("#fMdp").autocomplete = "current-password";
+    $("#authGo").hidden = false; $("#authGo").textContent = "Je me connecte"; $("#oubli").parentElement.hidden = false;
+    return;
+  }
   const up = modeAuth === "up", u = membreChoisi && S.users[membreChoisi];
   $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.mode===modeAuth));
   show("#blocMembres", !up && !u); show("#quiChoisi", !up && !!u);
@@ -572,12 +675,15 @@ $("#authForm").onsubmit = async e => {
   const err = $("#authErr"); err.classList.remove("ok"); err.textContent = "";
   try {
     if (modeAuth === "up") await DB.inscription($("#fPrenom").value, $("#fEmail").value, $("#fMdp").value, photoInscription);
+    else if (LIVE) { $("#authGo").disabled = true; $("#authGo").textContent = "Connexion…"; try { await DB.connexion($("#fEmail").value, $("#fMdp").value); } finally { $("#authGo").disabled = false; $("#authGo").textContent = "Je me connecte"; } }
     else await DB.connexion(membreChoisi, $("#fMdp").value);
     $("#fMdp").value = ""; entrer();
   } catch(x){ err.textContent = typeof x === "string" ? x : "Oups, réessaie."; }
 };
-$("#oubli").onclick = () => {
-  const err = $("#authErr"); err.classList.add("ok");
+$("#oubli").onclick = async () => {
+  const err = $("#authErr");
+  if (LIVE) { try { await DB.oubli($("#fEmail").value); err.classList.add("ok"); err.textContent = "Si ce compte existe, un lien pour changer ton mot de passe LGU Drop part sur ton e-mail."; } catch(x){ err.classList.remove("ok"); err.textContent = x; } return; }
+  err.classList.add("ok");
   err.textContent = ENV.mode === "simulation" ? "En vrai, un lien pour changer ton mot de passe part sur ton e-mail." : "C'est noté : un lien pour changer ton mot de passe part sur ton e-mail.";
 };
 
@@ -1022,6 +1128,15 @@ function rendreMoi(){
         <p class="note" style="margin:0 0 10px">Comptes, votes et statuts « Validé / Refusé par la team » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les swipes de ${esc(simules.slice(0,6).join(", "))}${simules.length>6?"…":""} sont simulés pour montrer les matchs (ils disparaissent quand la personne se connecte). ${ENV.source==="crm" ? `Adresses : les ${ADRESSES.length} fiches « En review » du CRM.` : `Adresses : données de démo.`}</p>
         <button class="lien" id="moiReset">Remettre la simulation à zéro</button></div>` : ""}
     </div>`;
+  if (LIVE) {
+    $(".carte-membre .h1").insertAdjacentHTML("afterend", `<button class="lien" id="moiPrenom" style="font-size:13px;display:block">Changer mon prénom</button>`);
+    $("#moiPrenom").onclick = () => {
+      const c = $(".carte-membre .h1"); c.outerHTML = `<input id="prenomEd" maxlength="30" value="${esc(m.prenom)}" style="font:900 italic 24px var(--f-title);width:100%;border:2px solid var(--ink);border-radius:8px;padding:2px 8px">`;
+      const i = $("#prenomEd"); i.focus(); i.select();
+      const ok = () => { const v = i.value.trim(); if (v && v !== m.prenom) { DB.setPrenom(v); toast("Prénom enregistré"); } rendreMoi(); };
+      i.onkeydown = e => { if (e.key === "Enter") ok(); }; i.onblur = ok; $("#moiPrenom").hidden = true;
+    };
+  }
   $("#moiPhoto").onchange = async e => { try { const p = await lirePhoto(e.target.files[0]); if (p) { DB.setPhoto(p); rendreMoi(); toast("Photo enregistrée"); } } catch(x){ toast("Cette image ne passe pas, essaie une autre."); } };
   $("#moiTuto").onclick = ouvrirTuto;
   $("#moiOut").onclick = () => { DB.deconnexion(); membreChoisi = null; show("#main", false); show("#auth"); setModeAuth("in"); };
@@ -1047,6 +1162,14 @@ function rendreMoi(){
   if (ENV.label) { $("#envBadge").textContent = ENV.label; show("#envBadge"); $("#app").classList.add("avec-env"); }
   if (ENV.mode === "simulation") $("#authNote").innerHTML = "<b>Mode simulation :</b> rien n'est envoyé au CRM. En vrai, tu te connectes avec ton e-mail et ton mot de passe habituels (les mêmes que pour le CRM / l'app LGU). Ici, à ta première connexion tu choisis un mot de passe de test.";
   setModeAuth("in");
+  if (LIVE) {
+    $("#authNote").innerHTML = "Connecte-toi avec ton <b>e-mail et ton mot de passe LGU Drop</b>. Réservé aux admins.";
+    if (!jeton.get()) return show("#auth");
+    show("#chargement");
+    chargerLive().then(() => { show("#chargement", false); entrer(); })
+      .catch(e => { show("#chargement", false); jeton.set(null); show("#auth"); if (e !== "deconnecte") $("#authErr").textContent = e === "non_autorise" ? "Ce compte n'a pas accès au Swipe." : "Impossible de joindre le CRM, reconnecte-toi."; });
+    return;
+  }
   if (DB.moi()) entrer(); else show("#auth");
 })();
 </script>
