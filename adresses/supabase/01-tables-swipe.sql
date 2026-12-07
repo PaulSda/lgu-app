@@ -33,6 +33,7 @@ create table if not exists public.swipe_journal (
   par_email      text,
   created_at     timestamptz not null default now()
 );
+create index if not exists swipe_journal_restaurant_idx on public.swipe_journal (restaurant_id);
 comment on table public.swipe_journal is 'Le Swipe Ultime : historique des changements de statut faits par l''appli (3 validations / 3 refus).';
 
 alter table public.swipe_votes   enable row level security;
