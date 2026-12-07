@@ -19,7 +19,15 @@ Rafraîchir les fiches : export lecture seule du CRM → `data/fiches-en-review.
 - `build.py` : `python3 adresses/build.py test` → `adresses/test/index.html` ; `build.py apercu fichier.json` → `build/swipe-apercu.html`.
 - `check.js` : `node adresses/check.js <fichier.html> [dossier-captures]` → parcours complet sur iPhone 15 + Titan 2.
 
-## Règles produit
+## Règles produit (07/12/2026)
+- Uniquement les fiches « En review » du CRM (2 694). Fiches avec photo proposées d'abord. Catégorie affichée seulement si elle existe dans `categories`.
+- Droite = validé (✅ je connais / 👀 je veux tester) ; gauche = refusé avec motif (👎 « J'ai testé, c'est pas bon » ou 💬 « Autre » + commentaire) ; bas = pas d'avis.
+- Chaque vote compte tout de suite (plus de bouton « J'arrête » ni de confirmation).
+- 3 validations → statut `valide-par-la-team` ; 3 refus → `refuse-par-la-team` ; 1 ou 2 → reste `en_review`. Retour arrière sur le 3e vote → repasse `en_review`.
+- Onglet « Suivi » réservé aux admins : fiches à 1-2 votes, validées / refusées par la team, qui a voté quoi, motifs et commentaires.
+- Comptes (à brancher) : ceux de LGU Drop (autre projet Supabase `tqttnmqngvrsjuaokcql`), uniquement ses admins.
+
+## Anciennes règles (04/12, remplacées)
 - Droite = validé, puis choix « ✅ Je connais, je valide » ou « 👀 Je veux tester » ; gauche = refusé ; bas = pas d'avis.
 - Un « validé » reste **en attente** : la fiche ne passe en `acceptee` qu'à la **confirmation** (récap « J'arrête »).
   Retour arrière / retrait avant confirmation = aucun effet sur le CRM. Validations non confirmées reproposées à la connexion suivante.

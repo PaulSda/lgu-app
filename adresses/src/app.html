@@ -266,7 +266,6 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
   <section id="main" hidden>
     <header class="top">
       <div class="t" id="titreVue">Le Swipe <small>par Le Guide Ultime</small></div>
-      <button class="stop" id="btnStop">J'arrête ✋</button>
     </header>
 
     <div class="view" id="v-swipe">
@@ -283,12 +282,14 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <div class="view" id="v-mes" hidden><div class="scroll" id="mesListe"></div></div>
     <div class="view" id="v-matchs" hidden><div class="scroll" id="matchsListe"></div></div>
     <div class="view" id="v-moi" hidden><div class="scroll" id="moiContenu"></div></div>
+    <div class="view" id="v-suivi" hidden><div class="scroll" id="suiviContenu"></div></div>
 
     <nav class="bas">
       <button data-v="swipe" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="17" rx="2" transform="rotate(8 12 12)"/><rect x="5" y="4" width="12" height="17" rx="2" fill="currentColor" fill-opacity=".15"/></svg><span>Swiper</span></button>
       <button data-v="mes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg><span>Mes adresses</span></button>
       <button data-v="matchs"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 5.3 3.1 1.7-1.9 3.1-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Matchs</span><i class="pastille" id="pastMatch" hidden></i></button>
       <button data-v="moi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5"/></svg><span>Moi</span></button>
+      <button data-v="suivi" id="navSuivi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Suivi</span></button>
     </nav>
   </section>
 
@@ -317,11 +318,6 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     </div>
   </section>
 
-  <!-- RÉCAP « J'ARRÊTE » -->
-  <section class="over papier" id="recap" hidden>
-    <div class="scroll" id="recapContenu"></div>
-    <div class="bas-fixe" id="recapBas"></div>
-  </section>
 
   <!-- Capture (repli quand le partage direct n'est pas possible) -->
   <section class="over sombre" id="capture" hidden>
@@ -341,6 +337,21 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
       <button class="gros-choix" data-type="connais" style="background:var(--vert);color:#fff"><span class="e">✅</span><span>Je connais, je valide<small>J'y suis allé, c'est bon</small></span></button>
       <button class="gros-choix" data-type="tester" style="background:var(--jaune)"><span class="e">👀</span><span>Je veux tester<small>Ça me donne envie</small></span></button>
       <button class="lien" data-type="" style="align-self:center;margin-top:4px">Annuler</button>
+    </div>
+  </section>
+
+  <!-- MOTIF DU REFUS après un swipe à gauche -->
+  <section class="over" id="refus" hidden>
+    <div class="feuille">
+      <div class="px" style="font-size:10px" id="refusNom"></div>
+      <div class="h1">Pourquoi tu refuses ?</div>
+      <button class="gros-choix" data-motif="teste_pas_bon" style="background:var(--rouge);color:#fff"><span class="e">👎</span><span>J'ai testé, c'est pas bon</span></button>
+      <button class="gros-choix" data-motif="autre" style="background:#fff"><span class="e">💬</span><span>Autre<small>Tu peux ajouter un commentaire</small></span></button>
+      <div id="refusAutre" hidden>
+        <textarea id="refusCom" maxlength="500" rows="3" placeholder="Ton commentaire (facultatif)" style="width:100%;border:var(--bw) solid var(--ink);border-radius:12px;padding:10px 12px;font:500 16px var(--f-title);resize:none"></textarea>
+        <button class="btn noir full" id="refusOk" style="margin-top:10px">Valider mon refus</button>
+      </div>
+      <button class="lien" data-motif="" style="align-self:center;margin-top:4px">Annuler</button>
     </div>
   </section>
 
@@ -387,10 +398,16 @@ const store = {
 /* =====================================================================
    COUCHE DONNÉES : SIMULATION
    Même logique que la future version Supabase :
-   - comptes = comptes du CRM + membres de la bande LGU (photos quand on les a)
-   - un swipe à droite est enregistré « en attente » ; il ne passe en « Accepté » dans le CRM
-     qu'au moment où la personne confirme (récap « J'arrête »). Un retour arrière avant ça ne touche jamais le CRM.
+   - on ne propose que les fiches « En review » du CRM
+   - chaque vote compte tout de suite (plus d'étape de confirmation)
+   - 3 validations (je connais ou je veux tester) -> statut « Validé par la team »
+   - 3 refus -> statut « Refusé par la team » ; 1 ou 2 -> la fiche reste « En review »
+   - un refus porte un motif (« J'ai testé, c'est pas bon » ou « Autre » + commentaire), visible des admins
    ===================================================================== */
+const SEUIL = 3;
+const STATUT = {valide:"valide-par-la-team", refuse:"refuse-par-la-team"};
+const STATUT_LIB = {"valide-par-la-team":"Validé par la team", "refuse-par-la-team":"Refusé par la team", en_review:"En review"};
+const MOTIF = {teste_pas_bon:"J'ai testé, c'est pas bon", autre:"Autre"};
 async function hash(t){
   try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
   catch(e){ let h=0; for (const c of t) h=(h*33+c.charCodeAt(0))>>>0; return "x"+h; }
@@ -398,34 +415,42 @@ async function hash(t){
 function etatInitial(){
   const users = {}, votes = [];
   MEMBRES.forEach(m => { users[m.id] = {id:m.id, prenom:m.prenom, photo:m.photo||null, crm:!!m.crm, membre:true, active:false}; });
-  // Les autres membres ont déjà swipé (simulé) : ça permet de voir les matchs tout de suite.
+  // Les autres membres ont déjà un peu swipé (simulé) : on voit des matchs et le suivi admin tout de suite.
   let graine = 42; const rnd = () => (graine = (graine*16807) % 2147483647) / 2147483647;
-  ADRESSES.forEach(a => MEMBRES.forEach(m => {
+  ADRESSES.slice(0, 400).forEach(a => MEMBRES.forEach(m => {
     const r = rnd(), t = Date.now()-864e5*(1+rnd()*9);
-    if (r < 0.09) votes.push({uid:m.id, aid:a.id, v:"oui", type:rnd()<.5?"connais":"tester", ok:true, t, sim:true});
-    else if (r < 0.14) votes.push({uid:m.id, aid:a.id, v:"non", ok:true, t, sim:true});
+    if (r < 0.05) votes.push({uid:m.id, aid:a.id, v:"oui", type:rnd()<.5?"connais":"tester", t, sim:true});
+    else if (r < 0.08) votes.push({uid:m.id, aid:a.id, v:"non", motif:rnd()<.6?"teste_pas_bon":"autre", com:rnd()<.5?"Trop cher pour ce que c'est":"", t, sim:true});
   }));
-  const crm = {};
-  votes.filter(v=>v.v==="oui").forEach(v => { if (!crm[v.aid]) crm[v.aid] = {statut:"acceptee", avant:"en_review", par:v.uid, viaApp:true}; });
-  return {users, votes, crm, session:null, tuto:{}, journal:[]};
+  const st = {users, votes, crm:{}, session:null, tuto:{}, journal:[]};
+  new Set(votes.map(v=>v.aid)).forEach(aid => recalculer(st, aid, true));
+  return st;
+}
+// Applique la règle des 3 votes à une fiche. En réel : fonction côté serveur qui met à jour restaurants.statut.
+function recalculer(st, aid, silencieux){
+  const vs = st.votes.filter(v => v.aid===aid), oui = vs.filter(v=>v.v==="oui").length, non = vs.filter(v=>v.v==="non").length;
+  const avant = st.crm[aid] || "en_review";
+  const apres = oui >= SEUIL ? STATUT.valide : non >= SEUIL ? STATUT.refuse : "en_review";
+  if (apres === "en_review") delete st.crm[aid]; else st.crm[aid] = apres;
+  if (avant !== apres && !silencieux) st.journal.push({t:Date.now(), aid, de:avant, vers:apres, par:st.session});
+  return avant !== apres ? apres : null;
 }
 let S = store.get();
-if (!S || !S.users) { S = etatInitial(); store.set(S); }
+if (!S || !S.users || S.version !== 3) { S = etatInitial(); S.version = 3; store.set(S); }
 const save = () => store.set(S);
 
 const DB = {
   moi: () => S.session && S.users[S.session] || null,
+  estAdmin: () => !!(DB.moi() && DB.moi().crm),     // en réel : is_admin() du CRM
   membresConnexion: () => Object.values(S.users).sort((a,b) => a.prenom.localeCompare(b.prenom, "fr")),
-  // Connexion d'un membre existant. En réel : e-mail + mot de passe du compte (Supabase Auth, mêmes comptes que l'app LGU / le CRM).
   async connexion(id, mdp){
     const u = S.users[id]; if (!u) throw "Choisis qui tu es.";
     if (!mdp) throw "Ton mot de passe.";
     if (!u.active) {
       if (mdp.length < 8) throw "Simulation : choisis un mot de passe de 8 caractères minimum.";
       u.mdp = await hash(id+"|"+mdp); u.active = true;
-      // ses swipes simulés disparaissent : c'est lui qui swipe maintenant
       const touches = new Set(S.votes.filter(v => v.uid===id).map(v => v.aid));
-      S.votes = S.votes.filter(v => v.uid!==id); touches.forEach(aid => DB._remettre(aid));
+      S.votes = S.votes.filter(v => v.uid!==id); touches.forEach(aid => recalculer(S, aid, true));
     } else if (u.mdp !== await hash(id+"|"+mdp)) throw "Mot de passe incorrect.";
     S.session = id; save(); return u;
   },
@@ -441,50 +466,30 @@ const DB = {
   },
   setPhoto(photo){ DB.moi().photo = photo; save(); },
   deconnexion(){ S.session = null; save(); },
+  statut: aid => S.crm[aid] || "en_review",
   vote(aid){ const m = DB.moi(); return S.votes.find(v => v.uid === m.id && v.aid === aid) || null; },
-  // Pile : fiches « En review » + celles acceptées via l'appli (pour que les matchs restent possibles)
+  // Pile : uniquement les fiches encore « En review », pas encore votées par moi ; celles avec photo d'abord
   pile(){
     const m = DB.moi(), deja = new Set(S.votes.filter(v=>v.uid===m.id).map(v=>v.aid));
-    return ADRESSES.filter(a => !deja.has(a.id) && (!S.crm[a.id] || S.crm[a.id].viaApp));
+    return ADRESSES.filter(a => !deja.has(a.id) && DB.statut(a.id)==="en_review");
   },
   ouiDe(aid, saufMoi=true){
     const m = DB.moi();
     return S.votes.filter(v => v.aid===aid && v.v==="oui" && (!saufMoi || v.uid!==m.id)).map(v => S.users[v.uid]).filter(Boolean);
   },
-  // Enregistre une décision. Un « oui » reste EN ATTENTE (ok:false) : aucun effet sur le CRM.
-  voter(aid, verdict, type){
-    const m = DB.moi(), avant = DB.vote(aid);
+  // Enregistre une décision (compte tout de suite). Renvoie le nouveau statut si le seuil de 3 est franchi.
+  voter(aid, verdict, extra={}){
+    const m = DB.moi();
     S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
-    S.votes.push({uid:m.id, aid, v:verdict, type:verdict==="oui" ? (type||"connais") : null, ok:verdict!=="oui", t:Date.now()});
-    let remis = false;
-    if (avant && avant.v==="oui" && avant.ok && verdict!=="oui") remis = DB._remettre(aid);
-    save();
-    return {autres: verdict==="oui" ? DB.ouiDe(aid) : [], remis};
+    S.votes.push({uid:m.id, aid, v:verdict, type:verdict==="oui" ? (extra.type||"connais") : null,
+      motif:verdict==="non" ? (extra.motif||"autre") : null, com:verdict==="non" ? (extra.com||"").trim() : "", t:Date.now()});
+    const change = recalculer(S, aid); save();
+    return {autres: verdict==="oui" ? DB.ouiDe(aid) : [], change};
   },
   annuler(aid){
-    const m = DB.moi(), avant = DB.vote(aid);
+    const m = DB.moi();
     S.votes = S.votes.filter(v => !(v.uid===m.id && v.aid===aid));
-    const remis = !!(avant && avant.v==="oui" && avant.ok) && DB._remettre(aid);
-    save(); return remis;
-  },
-  enAttente(){ const m = DB.moi(); return S.votes.filter(v => v.uid===m.id && v.v==="oui" && !v.ok && PAR_ID[v.aid]).sort((a,b)=>a.t-b.t); },
-  // Confirmation (récap « J'arrête ») : c'est SEULEMENT ici que les fiches passent en « Accepté ».
-  // En réel : UPDATE restaurants SET statut='acceptee' via une fonction serveur.
-  confirmer(){
-    const m = DB.moi(), liste = DB.enAttente(); let n = 0;
-    liste.forEach(v => {
-      v.ok = true;
-      if (!S.crm[v.aid]) { S.crm[v.aid] = {statut:"acceptee", avant:"en_review", par:m.id, viaApp:true, t:Date.now()}; S.journal.push({t:Date.now(), aid:v.aid, action:"→ Accepté", par:m.prenom}); n++; }
-    });
-    save(); return {total:liste.length, nouvelles:n};
-  },
-  // Si plus personne n'a de validation CONFIRMÉE, la fiche reprend son statut d'avant (seulement si c'est l'appli qui l'avait acceptée)
-  _remettre(aid){
-    const c = S.crm[aid];
-    if (c && c.viaApp && !S.votes.some(v => v.aid===aid && v.v==="oui" && v.ok)) {
-      delete S.crm[aid]; S.journal.push({t:Date.now(), aid, action:"↩ "+(c.avant||"en_review")}); return true;
-    }
-    return false;
+    const change = recalculer(S, aid); save(); return change;
   },
   mesVotes(){ const m = DB.moi(); return S.votes.filter(v => v.uid===m.id && PAR_ID[v.aid]).sort((a,b)=>b.t-a.t); },
   matchs(){
@@ -494,13 +499,21 @@ const DB = {
       .map(([aid,vs]) => ({a:PAR_ID[aid], votes:vs, membres:vs.map(v=>S.users[v.uid]).filter(Boolean), avecMoi:vs.some(v=>v.uid===S.session)}))
       .sort((x,y) => (y.avecMoi-x.avecMoi) || (y.membres.length-x.membres.length));
   },
+  // Suivi admin : toutes les fiches qui ont au moins un vote, avec qui a voté quoi
+  suivi(){
+    const par = {};
+    S.votes.filter(v => PAR_ID[v.aid] && v.v !== "bof").forEach(v => (par[v.aid] = par[v.aid] || []).push(v));
+    return Object.entries(par).map(([aid, vs]) => ({a:PAR_ID[aid], statut:DB.statut(aid),
+      oui:vs.filter(v=>v.v==="oui").sort((x,y)=>x.t-y.t), non:vs.filter(v=>v.v==="non").sort((x,y)=>x.t-y.t), dernier:Math.max(...vs.map(v=>v.t))}))
+      .sort((x,y) => y.dernier - x.dernier);
+  },
   tutoVu(){ return !!S.tuto[S.session]; }, setTuto(){ S.tuto[S.session] = true; save(); },
   reinitialiser(){
-    const sess = S.session, users = S.users, tuto = S.tuto; S = etatInitial();
+    const sess = S.session, users = S.users, tuto = S.tuto; S = etatInitial(); S.version = 3;
     Object.values(users).forEach(u => { if (u.active) {
       S.users[u.id] = u;
       const touches = new Set(S.votes.filter(v=>v.uid===u.id).map(v=>v.aid));
-      S.votes = S.votes.filter(v=>v.uid!==u.id); touches.forEach(aid => DB._remettre(aid));
+      S.votes = S.votes.filter(v=>v.uid!==u.id); touches.forEach(aid => recalculer(S, aid, true));
     }});
     S.session = sess; S.tuto = tuto; save();
   }
@@ -572,23 +585,24 @@ $("#oubli").onclick = () => {
    NAVIGATION
    ===================================================================== */
 let vue = "swipe";
-const TITRES = {swipe:"Le Swipe", mes:"Mes adresses", matchs:"Matchs", moi:"Moi"};
+const TITRES = {swipe:"Le Swipe", mes:"Mes adresses", matchs:"Matchs", moi:"Moi", suivi:"Suivi admin"};
 function aller(v){
   vue = v;
   $$("nav.bas button").forEach(b => b.classList.toggle("on", b.dataset.v===v));
-  ["swipe","mes","matchs","moi"].forEach(x => show("#v-"+x, x===v));
+  ["swipe","mes","matchs","moi","suivi"].forEach(x => show("#v-"+x, x===v));
   $("#titreVue").innerHTML = esc(TITRES[v]) + "<small>par Le Guide Ultime</small>";
-  if (v==="mes") rendreMes(); if (v==="matchs") rendreMatchs(); if (v==="moi") rendreMoi();
+  if (v==="mes") rendreMes(); if (v==="matchs") rendreMatchs(); if (v==="moi") rendreMoi(); if (v==="suivi") rendreSuivi();
 }
 $$("nav.bas button").forEach(b => b.onclick = () => aller(b.dataset.v));
 
 function entrer(){
   show("#auth", false); show("#main", true);
   session = {non:0, bof:0}; historique = [];
-  pile = DB.pile(); melanger(pile);
+  show("#navSuivi", DB.estAdmin());
+  const p = DB.pile(), avec = p.filter(a => a.photos.length), sans = p.filter(a => !a.photos.length);
+  melanger(avec); melanger(sans); pile = avec.concat(sans);   // les fiches avec photo passent d'abord
   aller("swipe"); rendrePile(); majPastille();
   if (!DB.tutoVu()) ouvrirTuto();
-  else if (DB.enAttente().length) ouvrirRecap(true);   // validations pas confirmées la dernière fois
 }
 
 /* =====================================================================
@@ -605,7 +619,7 @@ function htmlCarte(a, fond=false){
   return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}" data-i="0">
     <div class="photo${ph.length?"":" vide"}" ${ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
       ${ph.length>1 ? `<div class="dots">${ph.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>` : ""}
-      ${ph.length?"":esc(a.categorie||"")}
+      ${ph.length?"":`<span>PAS ENCORE<br>DE PHOTO</span>`}
       ${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}
       ${autres?`<span class="deja">❤ ${autres} membre${autres>1?"s":""}</span>`:""}
     </div>
@@ -630,8 +644,8 @@ function rendrePile(){
   const d = $("#deck");
   const visibles = pile.slice(0,3).reverse();
   if (!pile.length) {
-    d.innerHTML = `<div class="vide-deck"><div class="h1">Plus rien à swiper !</div><p style="margin:0;font-size:15px">Tu as fait le tour des adresses à valider. Bravo.</p><button class="btn" id="finPile">Voir mon récap</button></div>`;
-    $("#finPile").onclick = () => ouvrirRecap();
+    d.innerHTML = `<div class="vide-deck"><div class="h1">Plus rien à swiper !</div><p style="margin:0;font-size:15px">Tu as fait le tour des adresses « En review ». Bravo.</p><button class="btn" id="finPile">Voir mes adresses</button></div>`;
+    $("#finPile").onclick = () => aller("mes");
   } else {
     d.innerHTML = visibles.map((a,i) => htmlCarte(a, i < visibles.length-1)).join("");
     const cartes = [...d.querySelectorAll(".card")];
@@ -641,9 +655,8 @@ function rendrePile(){
     // précharge les photos suivantes
     pile.slice(0,4).forEach(a => vues(a).forEach(p => { const i = new Image(); i.src = p; }));
   }
-  const att = DB.enAttente().length;
   $("#cpt").textContent = pile.length ? `${pile.length} à swiper` : "";
-  $("#cptOui").textContent = att ? `${att} validée${att>1?"s":""} à confirmer` : "";
+  const nv = DB.mesVotes().length; $("#cptOui").textContent = nv ? `${nv} vote${nv>1?"s":""}` : "";
   $("#aUndo").disabled = !historique.length;
   ["#aNon","#aBof","#aOui"].forEach(s => $(s).disabled = !pile.length);
 }
@@ -705,46 +718,68 @@ function demanderType(a){
     $$("#choix [data-type]").forEach(b => b.onclick = () => { show("#choix", false); ok(b.dataset.type || null); });
   });
 }
+/* Après un swipe à gauche : motif du refus (+ commentaire si « Autre ») */
+function demanderMotif(a){
+  return new Promise(ok => {
+    $("#refusNom").textContent = a.nom; $("#refusCom").value = ""; show("#refusAutre", false); show("#refus");
+    const fin = r => { show("#refus", false); ok(r); };
+    $$("#refus [data-motif]").forEach(b => b.onclick = () => {
+      const m = b.dataset.motif;
+      if (!m) return fin(null);
+      if (m === "autre") { show("#refusAutre"); setTimeout(() => $("#refusCom").focus(), 50); return; }
+      fin({motif:m, com:""});
+    });
+    $("#refusOk").onclick = () => fin({motif:"autre", com:$("#refusCom").value});
+  });
+}
+function annoncer(a, change){
+  if (change === STATUT.valide) toast(`🎉 3 validations : « ${a.nom} » passe en « Validé par la team »`);
+  else if (change === STATUT.refuse) toast(`3 refus : « ${a.nom} » passe en « Refusé par la team »`);
+  else if (change === "en_review") toast(`« ${a.nom} » repasse en « En review »`);
+}
 function decider(verdict, carteForcee){
   if (occupe || !pile.length) return;
   const a = pile[0];
   const carte = carteForcee || $("#deck .card:not(.fond)");
   envoler(carte, verdict, async () => {
-    let type = null;
+    let extra = {};
     if (verdict === "oui") {
-      type = await demanderType(a);
+      const type = await demanderType(a);
       if (!type) { rendrePile(); revenir($("#deck .card:not(.fond)"), "oui"); return; }   // annulé : la carte revient
+      extra = {type};
+    } else if (verdict === "non") {
+      const r = await demanderMotif(a);
+      if (!r) { rendrePile(); revenir($("#deck .card:not(.fond)"), "non"); return; }
+      extra = r;
     }
     pile.shift();
-    const r = DB.voter(a.id, verdict, type);
+    const r = DB.voter(a.id, verdict, extra);
     historique.push({aid:a.id, verdict});
     if (verdict !== "oui") session[verdict]++;
     rendrePile(); majPastille();
-    if (verdict==="oui") {
-      if (r.autres.length) ouvrirMatch(a, r.autres);
-      else toast(`✓ ${TYPE[type]} · passera en « Accepté » quand tu confirmes (J'arrête)`);
-    }
+    if (verdict==="oui" && r.autres.length) ouvrirMatch(a, r.autres);
+    if (r.change) setTimeout(() => annoncer(a, r.change), verdict==="oui" && r.autres.length ? 1200 : 0);
   });
 }
 $("#aOui").onclick = () => decider("oui");
 $("#aNon").onclick = () => decider("non");
 $("#aBof").onclick = () => decider("bof");
 
-/* Retour en arrière : annule la dernière décision ; une validation non confirmée ne touche jamais le CRM */
+/* Retour en arrière : annule la dernière décision (si c'était le 3e vote, la fiche repasse en « En review ») */
 $("#aUndo").onclick = () => {
   if (occupe || !historique.length) return;
   const {aid, verdict} = historique.pop();
-  const remis = DB.annuler(aid);
+  const change = DB.annuler(aid);
   if (verdict !== "oui") session[verdict] = Math.max(0, session[verdict]-1);
   if (PAR_ID[aid]) pile.unshift(PAR_ID[aid]);
   rendrePile(); majPastille();
   revenir($("#deck .card:not(.fond)"), verdict);
-  toast(`↩ Décision annulée : ${PAR_ID[aid]?.nom || ""}${verdict==="oui" ? (remis ? " (statut CRM remis comme avant)" : " · rien n'est parti au CRM") : ""}`);
+  toast(`↩ Décision annulée : ${PAR_ID[aid]?.nom || ""}${change === "en_review" ? " · la fiche repasse en « En review »" : ""}`);
 };
 
 /* Clavier (ordinateur) */
 document.addEventListener("keydown", e => {
-  if ($("#main").hidden || vue!=="swipe" || ["#tuto","#match","#recap","#capture","#choix"].some(s => !$(s).hidden)) return;
+  if ($("#main").hidden || vue!=="swipe" || ["#tuto","#match","#refus","#capture","#choix"].some(s => !$(s).hidden)) return;
   if (e.key==="ArrowRight") decider("oui"); else if (e.key==="ArrowLeft") decider("non"); else if (e.key==="ArrowDown") decider("bof");
   else if ((e.key==="z" && (e.ctrlKey||e.metaKey)) || e.key==="Backspace") $("#aUndo").click();
 });
@@ -775,13 +810,13 @@ const ETAPES = [
   {sens:"oui", html:()=>`<div class="etape">2 / 5</div><div class="h1" style="color:#0e7a3e">À droite :<br>validé</div>
      ${carteDemo("anim-oui")}<p>Tu choisis ensuite : <b>✅ je connais, je valide</b> ou <b>👀 je veux tester</b>.</p><span class="essaie">À toi : balaie la carte vers la droite</span>`},
   {sens:"non", html:()=>`<div class="etape">3 / 5</div><div class="h1" style="color:var(--rouge)">À gauche :<br>refusé</div>
-     ${carteDemo("anim-non")}<p>Pas pour le Guide Ultime. Ton refus est enregistré, l'adresse ne repasse plus devant toi.</p><span class="essaie">À toi : balaie la carte vers la gauche</span>`},
+     ${carteDemo("anim-non")}<p>Tu dis pourquoi : <b>👎 j'ai testé, c'est pas bon</b> ou <b>💬 autre</b> (avec un commentaire si tu veux).</p><span class="essaie">À toi : balaie la carte vers la gauche</span>`},
   {sens:"bof", html:()=>`<div class="etape">4 / 5</div><div class="h1">En bas :<br>pas d'avis</div>
      ${carteDemo("anim-bof")}<p>Tu ne connais pas, ça ne t'inspire ni oui ni non : tu passes, sans rien décider.</p><span class="essaie">À toi : balaie la carte vers le bas</span>`},
   {html:()=>`<div class="etape">5 / 5</div><div class="h1">Les matchs ❤</div>
      <p>Quand <b>deux membres valident la même adresse</b>, c'est un match : animation, et tu peux <b>partager la capture</b>.</p>
      <div class="legende" style="margin-top:6px">
-       <span class="rond" style="font-size:20px">✋</span><span><b>J'arrête</b> : tu revois tout ce que tu as validé et tu <b>confirmes</b>. C'est seulement là que les adresses passent en « Accepté » dans le CRM.</span>
+       <span class="rond" style="font-size:18px">3️⃣</span><span><b>3 validations</b> : l'adresse passe en « Validé par la team » dans le CRM. <b>3 refus</b> : « Refusé par la team ».</span>
        <span class="rond">${ICONES.undo}</span><span><b>Retour</b> : annule ta dernière décision. Tu peux aussi tout changer dans <b>Mes adresses</b>.</span>
      </div>`}
 ];
@@ -890,44 +925,32 @@ function confettis(){
 }
 
 /* =====================================================================
-   « J'ARRÊTE » : récap + CONFIRMATION (seul moment où le CRM change)
+   SUIVI ADMIN : qui a validé / refusé quoi, fiches à 1 ou 2 votes, motifs de refus
    ===================================================================== */
-$("#btnStop").onclick = () => ouvrirRecap();
-function ouvrirRecap(reprise=false){ rendreRecap(reprise); show("#recap"); }
-function rendreRecap(reprise){
-  const liste = DB.enAttente(), n = liste.length;
-  const bloc = (titre, vs) => vs.length ? `<div class="titre-sec" style="font-size:19px;margin-top:10px">${titre} · ${vs.length}</div>` + vs.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${vues(a).length?"":esc(a.categorie||"")}</span>
-      <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
-        ${autres.length?`<div class="chips"><span class="chip jaune">❤ avec ${esc(autres.map(u=>u.prenom).join(", "))}</span></div>`:""}</div>
-      <button class="rond petit non" data-retirer="${esc(v.aid)}" aria-label="Retirer" style="width:40px;height:40px">${ICONES.non}</button></div>`; }).join("") : "";
-  $("#recapContenu").innerHTML = `
-    <div class="px" style="font-size:10px">${reprise ? "Tu n'avais pas terminé la dernière fois" : "Avant de partir"}</div>
-    <div class="titre-sec" style="font-size:32px">${n ? `Tu as validé ${n} adresse${n>1?"s":""}` : "Rien à confirmer"}</div>
-    <p class="desc">${n ? "Vérifie la liste. Une erreur ? Retire l'adresse. <b>Quand tu confirmes, ces adresses passent en « Accepté » dans le CRM.</b>" : "Pas de souci, tu reprendras quand tu veux."}
-      ${session.non||session.bof ? `<br>Et aussi : <b>${session.non}</b> refusée${session.non>1?"s":""} · <b>${session.bof}</b> sans avis.` : ""}</p>
-    ${bloc("✅ Je connais, je valide", liste.filter(v=>v.type!=="tester"))}
-    ${bloc("👀 Je veux tester", liste.filter(v=>v.type==="tester"))}`;
-  $("#recapBas").innerHTML = `<button class="btn noir full" id="recapOk">${n ? `Je confirme : ${n} en « Accepté »` : "J'ai fini"}</button><button class="btn blanc full" id="recapSuite">${reprise ? "Plus tard" : "Je continue à swiper"}</button>`;
-  $$("[data-retirer]").forEach(b => b.onclick = () => {
-    const id = b.dataset.retirer; DB.annuler(id);
-    historique = historique.filter(h => h.aid!==id);
-    if (PAR_ID[id] && !pile.some(a => a.id===id)) pile.unshift(PAR_ID[id]);
-    toast("Retirée : " + PAR_ID[id].nom + " · rien n'est parti au CRM"); rendreRecap(reprise); rendrePile(); majPastille();
-  });
-  $("#recapOk").onclick = terminer;
-  $("#recapSuite").onclick = () => show("#recap", false);
-}
-function terminer(){
-  const r = DB.confirmer();
-  $("#recapContenu").innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:30px">
-    <div style="font-size:64px">🙌</div>
-    <div class="titre-sec" style="font-size:34px">Merci ${esc(DB.moi().prenom)} !</div>
-    <p class="desc" style="font-size:16px">${r.total ? `${r.total} adresse${r.total>1?"s":""} confirmée${r.total>1?"s":""} et passée${r.total>1?"s":""} en « Accepté »${ENV.mode==="simulation"?" (simulation : rien n'a été envoyé au CRM)":""}.` : "Session terminée."}<br>Tu retrouves tout dans <b>Mes adresses</b>.</p></div>`;
-  $("#recapBas").innerHTML = `<button class="btn full" id="recapReprendre">Reprendre plus tard</button>`;
-  session = {non:0, bof:0}; historique = [];
-  rendrePile();
-  $("#recapReprendre").onclick = () => { show("#recap", false); aller("mes"); };
+let filtreSuivi = "cours";
+function rendreSuivi(){
+  if (!DB.estAdmin()) return aller("swipe");
+  const T = DB.suivi();
+  const groupes = {
+    cours: T.filter(x => x.statut === "en_review" && (x.oui.length || x.non.length)),
+    valide: T.filter(x => x.statut === STATUT.valide),
+    refuse: T.filter(x => x.statut === STATUT.refuse)
+  };
+  const NOMS = {cours:"1 ou 2 votes", valide:"Validées team", refuse:"Refusées team"};
+  const qui = v => { const u = S.users[v.uid]; return u ? (u.id===S.session ? "Toi" : u.prenom) : "?"; };
+  const ligne = x => `<div class="item" style="align-items:flex-start">
+      <span class="vign" ${vignette(x.a)}>${vues(x.a).length?"":esc(x.a.categorie||"")}</span>
+      <div class="txt"><div class="n">${esc(x.a.nom)}</div><div class="s">${esc(sousTitre(x.a))}</div>
+        <div class="chips" style="margin-top:6px"><span class="chip ${x.oui.length?"vert":""}">✅ ${x.oui.length}/${SEUIL}</span><span class="chip" style="${x.non.length?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}">❌ ${x.non.length}/${SEUIL}</span></div>
+        ${x.oui.length ? `<div class="s" style="margin-top:6px"><b>Validé par</b> : ${x.oui.map(v => esc(qui(v)) + (v.type==="tester" ? " (à tester)" : " (connaît)")).join(", ")}</div>` : ""}
+        ${x.non.length ? `<div class="s" style="margin-top:4px"><b>Refusé par</b> :</div>` + x.non.map(v => `<div class="s">• ${esc(qui(v))} : ${esc(MOTIF[v.motif]||"Autre")}${v.com ? ` « ${esc(v.com)} »` : ""}</div>`).join("") : ""}
+      </div></div>`;
+  const liste = groupes[filtreSuivi];
+  $("#suiviContenu").innerHTML = `
+    <p class="desc">Réservé aux admins. Qui a validé ou refusé chaque adresse, et pourquoi.</p>
+    <div class="seg">${Object.keys(NOMS).map(k => `<button data-s="${k}" class="${k===filtreSuivi?"on":""}">${NOMS[k]} · ${groupes[k].length}</button>`).join("")}</div>
+    ${liste.length ? liste.map(ligne).join("") : `<div class="vide-liste">Rien ici pour l'instant.</div>`}`;
+  $$("#suiviContenu [data-s]").forEach(b => b.onclick = () => { filtreSuivi = b.dataset.s; rendreSuivi(); });
 }
 
 /* =====================================================================
@@ -935,28 +958,29 @@ function terminer(){
    ===================================================================== */
 let filtreMes = "oui";
 function rendreMes(){
-  const tous = DB.mesVotes(), liste = tous.filter(v => v.v===filtreMes), att = DB.enAttente().length;
+  const tous = DB.mesVotes(), liste = tous.filter(v => v.v===filtreMes);
   const nb = k => tous.filter(v => v.v===k).length;
   const NOMS = {oui:"Validées", non:"Refusées", bof:"Sans avis"};
   $("#mesListe").innerHTML = `
-    ${att ? `<div class="attente">⏳ ${att} validation${att>1?"s":""} à confirmer<button class="btn noir" id="mesConfirmer">Confirmer</button></div>` : ""}
     <p class="desc">Toutes tes décisions. Tu peux changer d'avis quand tu veux.</p>
     <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${NOMS[k]} · ${nb(k)}</button>`).join("")}</div>
-    ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid); return `<div class="item">
+    ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid), st = DB.statut(v.aid); return `<div class="item">
       <span class="vign" ${vignette(a)}>${vues(a).length?"":esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
-        <div class="chips">${v.v==="oui" ? `<span class="chip">${v.type==="tester"?"👀 À tester":"✅ Je connais"}</span><span class="chip ${v.ok?"vert":""}">${v.ok?"Accepté":"⏳ À confirmer"}</span>` : ""}${autres.length ? `<span class="chip jaune">❤ aussi ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : ""}</div></div>
+        <div class="chips">${v.v==="oui" ? `<span class="chip">${v.type==="tester"?"👀 À tester":"✅ Je connais"}</span>` : ""}${v.v==="non" ? `<span class="chip">${v.motif==="teste_pas_bon"?"👎 Testé, pas bon":"💬 Autre"}</span>` : ""}${st!=="en_review" ? `<span class="chip ${st===STATUT.valide?"vert":""}">${esc(STATUT_LIB[st])}</span>` : ""}${autres.length ? `<span class="chip jaune">❤ aussi ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : ""}</div>
+        ${v.v==="non" && v.com ? `<div class="s" style="margin-top:4px">« ${esc(v.com)} »</div>` : ""}</div>
       <div class="mini">${["oui","non","bof"].map(k => `<button class="${k} ${v.v===k?"on":""}" data-chg="${esc(v.aid)}" data-k="${k}" aria-label="${LIBELLE[k]}">${ICONES[k]}</button>`).join("")}</div></div>`; }).join("")
     : `<div class="vide-liste">Rien ici pour l'instant.</div>`}`;
-  const c = $("#mesConfirmer"); if (c) c.onclick = () => ouvrirRecap();
   $$("#mesListe [data-f]").forEach(b => b.onclick = () => { filtreMes = b.dataset.f; rendreMes(); });
   $$("#mesListe [data-chg]").forEach(b => b.onclick = async () => {
     const aid = b.dataset.chg, k = b.dataset.k; if (DB.vote(aid)?.v === k) return;
-    let type = null;
-    if (k === "oui") { type = await demanderType(PAR_ID[aid]); if (!type) return; }
-    const r = DB.voter(aid, k, type); majPastille(); rendrePile();
-    toast(`${PAR_ID[aid].nom} : ${k==="oui" ? TYPE[type].toLowerCase()+" · à confirmer" : LIBELLE[k].toLowerCase()}${r.remis ? " · statut CRM remis comme avant" : ""}`);
+    let extra = {};
+    if (k === "oui") { const type = await demanderType(PAR_ID[aid]); if (!type) return; extra = {type}; }
+    if (k === "non") { const r = await demanderMotif(PAR_ID[aid]); if (!r) return; extra = r; }
+    const r = DB.voter(aid, k, extra); majPastille();
+    toast(`${PAR_ID[aid].nom} : ${k==="oui" ? TYPE[extra.type].toLowerCase() : LIBELLE[k].toLowerCase()}`);
     if (k==="oui" && r.autres.length) ouvrirMatch(PAR_ID[aid], r.autres);
+    if (r.change) setTimeout(() => annoncer(PAR_ID[aid], r.change), 900);
     rendreMes();
   });
 }
@@ -995,7 +1019,7 @@ function rendreMoi(){
       <button class="btn blanc full" id="moiTuto">Revoir le tuto</button>
       <button class="btn noir full" id="moiOut">Me déconnecter</button>
       ${ENV.mode==="simulation" ? `<div class="panel" style="margin-top:8px"><div class="px" style="font-size:10px;margin-bottom:6px">Mode simulation</div>
-        <p class="note" style="margin:0 0 10px">Comptes, swipes et statuts « Accepté » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les swipes de ${esc(simules.slice(0,6).join(", "))}${simules.length>6?"…":""} sont simulés pour montrer les matchs (ils disparaissent quand la personne se connecte). ${ENV.source==="crm" ? `Adresses : ${ADRESSES.length} fiches « En review » du CRM, avec leurs photos.` : `Adresses : données de démo.`}</p>
+        <p class="note" style="margin:0 0 10px">Comptes, votes et statuts « Validé / Refusé par la team » restent dans ce navigateur. <b>Rien n'est envoyé au CRM.</b> Les swipes de ${esc(simules.slice(0,6).join(", "))}${simules.length>6?"…":""} sont simulés pour montrer les matchs (ils disparaissent quand la personne se connecte). ${ENV.source==="crm" ? `Adresses : les ${ADRESSES.length} fiches « En review » du CRM.` : `Adresses : données de démo.`}</p>
         <button class="lien" id="moiReset">Remettre la simulation à zéro</button></div>` : ""}
     </div>`;
   $("#moiPhoto").onchange = async e => { try { const p = await lirePhoto(e.target.files[0]); if (p) { DB.setPhoto(p); rendreMoi(); toast("Photo enregistrée"); } } catch(x){ toast("Cette image ne passe pas, essaie une autre."); } };
