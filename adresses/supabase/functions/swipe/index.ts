@@ -58,7 +58,7 @@ async function etat(email: string) {
     db.from("swipe_profils").select("email, prenom, photo").then((r) => r.data ?? []),
   ]);
   const catOk = new Map((cats as { nom: string }[]).map((c) => [c.nom.toLowerCase(), c.nom]));
-  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, google_place_id, photos_lieu";
+  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, google_place_id, photos_lieu, source, submitted_at, created_at";
   const enReview = await toutes((a, b) => db.from("restaurants").select(champs).eq("statut", REVIEW).is("deleted_at", null).not("archived", "is", true).range(a, b));
   const votees = [...new Set((votes as { restaurant_id: string }[]).map((v) => v.restaurant_id))];
   const dejaLa = new Set(enReview.map((r: any) => r.id));
@@ -71,7 +71,7 @@ async function etat(email: string) {
     id: r.id, nom: r.nom, statut: r.statut,
     categorie: catOk.get(String(r.categorie ?? (r.categories_noms ?? [])[0] ?? "").toLowerCase()) ?? null,
     ville: r.ville && r.ville !== "Non précisée" ? r.ville : null, adresse: r.adresse || null, prix: r.fourchette_prix,
-    note: r.google_rating, avis: r.google_reviews_count, instagram: r.instagram, maps: r.google_maps_url, place_id: r.google_place_id || null,
+    note: r.google_rating, avis: r.google_reviews_count, instagram: r.instagram, maps: r.google_maps_url, place_id: r.google_place_id || null, demande: r.source === "demande_plaque", recu: r.submitted_at || r.created_at,
     photos: (r.photos_lieu ?? []).slice(0, 6),
   }));
   const estSuper = SUPER.has(email);
