@@ -531,7 +531,7 @@ const DB = {
    L'interface garde le même état local (S) ; chaque action est envoyée au serveur, qui fait foi.
    ===================================================================== */
 const allege = u => typeof u === "string" && u.includes("/storage/v1/object/public/") ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + "?width=640&quality=60" : u;
-const CLE_JETON = "lgu-swipe-jeton-" + ENV.env;
+const CLE_JETON = "lgu-swipe-jeton";   // même session quel que soit le lien
 const jeton = {
   get(){ try { return JSON.parse(localStorage.getItem(CLE_JETON)); } catch(e){ return memoire[CLE_JETON] || null; } },
   set(v){ try { v ? localStorage.setItem(CLE_JETON, JSON.stringify(v)) : localStorage.removeItem(CLE_JETON); } catch(e){ memoire[CLE_JETON] = v; } }

@@ -113,8 +113,9 @@ if __name__ == '__main__':
         for email, (prenom, mid) in mem.items():
             photo = base.get(mid, (None, {}))[1].get('photo') if mid else None
             liste.append({'h': hashlib.sha256(email.strip().lower().encode()).hexdigest(), 'prenom': prenom, 'photo': photo})
-        out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'test')
-        html_env = {'env': 'test', 'mode': 'live', 'source': 'live', 'label': 'TEST · VRAIES DONNÉES DU CRM', 'api': cfg['api'], 'dropUrl': cfg['dropUrl'], 'dropKey': cfg['dropKey']}
+        # Lien officiel unique (choix de Paul le 07/12/2026) : adresses/index.html, sans bandeau.
+        out = sys.argv[2] if len(sys.argv) > 2 else HERE
+        html_env = {'env': 'prod', 'mode': 'live', 'source': 'live', 'label': None, 'api': cfg['api'], 'dropUrl': cfg['dropUrl'], 'dropKey': cfg['dropKey']}
         build_live(html_env, liste, os.path.join(out, 'index.html'))
     elif what == 'apercu':
         # apercu CHEMIN.json DOSSIER [photo_andy.webp] -> DOSSIER/index.html (les photos du JSON sont des chemins relatifs à DOSSIER)

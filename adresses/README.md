@@ -2,11 +2,10 @@
 
 Appli séparée de l'appli LGU (dossier `adresses/`, ne touche ni `source/` ni les scripts de l'appli LGU).
 
-| Environnement | Lien | Données |
-|---|---|---|
-| **Test** | https://paulsda.github.io/lgu-app/adresses/test/ | 288 fiches « En review » du CRM avec photos (`data/fiches-en-review.json`, en clair : validé par Paul le 04/12), **simulation** |
-| Aperçu privé | artifact claude.ai « Le Swipe Ultime (aperçu CRM) » | 100 fiches « En review » du CRM avec leurs photos (paquets photos-N.json), **simulation** |
-| Prod | pas encore (attend le branchement Supabase + le « go » de Paul) | — |
+| Lien | Données |
+|---|---|
+| **Officiel (unique)** : https://paulsda.github.io/lgu-app/adresses/ | **réel** : comptes LGU Drop, fiches « En review » du CRM, votes et statuts écrits dans le CRM |
+| `adresses/test/` | redirige vers le lien officiel (plus de version test, choix de Paul du 07/12/2026) |
 
 ## Mode simulation (actuel)
 Comptes, swipes, matchs et statut « Accepté » sont stockés **dans le navigateur**. **Rien n'est écrit dans Supabase.**
