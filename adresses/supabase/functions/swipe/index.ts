@@ -11,6 +11,8 @@ const DROP_KEY = Deno.env.get("DROP_PUBLISHABLE_KEY") ?? "";
 const AUTORISES = new Set((Deno.env.get("SWIPE_EMAILS") ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
 // Super-admin : voit l'onglet Pilotage (tous les votes, stats par membre, historique des décisions)
 const SUPER = new Set((Deno.env.get("SWIPE_SUPER") ?? "paul@guideultime.fr").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean));
+// Propriétaires (assigned_to) dont les demandes de plaque passent en tout premier : Adélie, Aurélien
+const PROPRIOS_PRIO = new Set((Deno.env.get("SWIPE_PROPRIOS_PRIO") ?? "b9d5e690-c2de-4ec3-8315-b7f25617ac9a,38f596bf-aa8d-429b-b307-489f95aa6cf3").split(",").map((e) => e.trim()).filter(Boolean));
 const SEUIL = 3;
 const VALIDE = "valide-par-la-team", REFUSE = "refuse-par-la-team", REVIEW = "en_review";
 const ORIGINES = ["https://paulsda.github.io", "http://localhost:8799"];
@@ -58,7 +60,9 @@ async function etat(email: string) {
     db.from("swipe_profils").select("email, prenom, photo").then((r) => r.data ?? []),
   ]);
   const catOk = new Map((cats as { nom: string }[]).map((c) => [c.nom.toLowerCase(), c.nom]));
-  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, google_place_id, photos_lieu, source, submitted_at, created_at";
+  const { data: admins } = await db.from("profils_admin").select("id, prenom");
+  const prenomAdmin = new Map((admins ?? []).map((a: any) => [a.id, a.prenom]));
+  const champs = "id, nom, statut, categorie, categories_noms, ville, adresse, fourchette_prix, google_rating, google_reviews_count, instagram, google_maps_url, google_place_id, photos_lieu, source, submitted_at, created_at, assigned_to";
   const enReview = await toutes((a, b) => db.from("restaurants").select(champs).eq("statut", REVIEW).is("deleted_at", null).not("archived", "is", true).range(a, b));
   const votees = [...new Set((votes as { restaurant_id: string }[]).map((v) => v.restaurant_id))];
   const dejaLa = new Set(enReview.map((r: any) => r.id));
@@ -72,6 +76,7 @@ async function etat(email: string) {
     categorie: catOk.get(String(r.categorie ?? (r.categories_noms ?? [])[0] ?? "").toLowerCase()) ?? null,
     ville: r.ville && r.ville !== "Non précisée" ? r.ville : null, adresse: r.adresse || null, prix: r.fourchette_prix,
     note: r.google_rating, avis: r.google_reviews_count, instagram: r.instagram, maps: r.google_maps_url, place_id: r.google_place_id || null, demande: r.source === "demande_plaque", recu: r.submitted_at || r.created_at,
+    proprio: r.assigned_to ? (prenomAdmin.get(r.assigned_to) ?? null) : null, prio: r.source === "demande_plaque" && PROPRIOS_PRIO.has(r.assigned_to),
     photos: (r.photos_lieu ?? []).slice(0, 6),
   }));
   const estSuper = SUPER.has(email);

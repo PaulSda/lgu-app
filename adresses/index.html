@@ -750,12 +750,13 @@ function entrer(){
   show("#auth", false); show("#main", true);
   session = {non:0, bof:0}; historique = [];
   show("#navPilotage", !!S.super); show("#navSuivi", DB.estAdmin() && !S.super);   // Paul : Pilotage (contient tout le Suivi)
-  // Ordre : 1) demandes de plaque (avec photo d'abord, les plus récentes en tête), 2) les autres fiches (avec photo d'abord, au hasard)
+  // Ordre : 1) demandes de plaque d'Adélie et d'Aurélien (propriétaires), 2) autres demandes de plaque,
+  // 3) les autres fiches. Dans 1 et 2 : avec photo d'abord, les plus récentes en tête ; dans 3 : avec photo d'abord, au hasard.
   const p = DB.pile(), recent = (x, y) => (Date.parse(y.recu || 0) || 0) - (Date.parse(x.recu || 0) || 0);
-  const dem = p.filter(a => a.demande), aut = p.filter(a => !a.demande);
-  const demA = dem.filter(a => a.photos.length).sort(recent), demS = dem.filter(a => !a.photos.length).sort(recent);
+  const groupe = l => l.filter(a => a.photos.length).sort(recent).concat(l.filter(a => !a.photos.length).sort(recent));
+  const prio = p.filter(a => a.demande && a.prio), dem = p.filter(a => a.demande && !a.prio), aut = p.filter(a => !a.demande);
   const avec = aut.filter(a => a.photos.length), sans = aut.filter(a => !a.photos.length);
-  melanger(avec); melanger(sans); pile = demA.concat(demS, avec, sans);
+  melanger(avec); melanger(sans); pile = groupe(prio).concat(groupe(dem), avec, sans);
   aller("swipe"); rendrePile(); majPastille();
   if (!DB.tutoVu()) ouvrirTuto();
 }
@@ -775,7 +776,7 @@ function htmlCarte(a, fond=false){
     <div class="photo${ph.length?"":" vide"}" ${ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
       ${ph.length>1 ? `<div class="dots">${ph.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>` : ""}
       ${ph.length?"":`<span>PAS ENCORE<br>DE PHOTO</span>`}
-      ${a.categorie||a.demande?`<span class="cats">${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}${a.demande?`<span class="cat dem">Demande de plaque</span>`:""}</span>`:""}
+      ${a.categorie||a.demande?`<span class="cats">${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}${a.demande?`<span class="cat dem">Demande de plaque${a.proprio?` · ${esc(a.proprio)}`:""}</span>`:""}</span>`:""}
       ${autres?`<span class="deja">❤ ${autres} membre${autres>1?"s":""}</span>`:""}
     </div>
     <div class="tampon oui">VALIDÉ</div><div class="tampon non">REFUSÉ</div><div class="tampon bof">PAS D'AVIS</div>
