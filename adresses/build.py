@@ -53,10 +53,17 @@ def demo():
             for i, r in enumerate(rows) if r['nom']]
 
 
+def mini_index():
+    """Miniatures pré-générées (adresses/tools/miniatures.py) : « bucket/chemin » -> fichier dans adresses/img/photos/."""
+    f = os.path.join(HERE, 'img', 'photos', 'index.json')
+    return json.load(open(f)) if os.path.exists(f) else {}
+
+
 def allege(u):
-    # photos du stockage du CRM : version redimensionnée (≈130 Ko au lieu de ≈800 Ko)
+    # photos du stockage du CRM : URL publique brute, sans paramètre (l'appli remplace par la miniature locale).
+    # Jamais la transformation d’images de Supabase : compte chaque transformation (100 par mois incluses).
     if isinstance(u, str) and '/storage/v1/object/public/' in u:
-        return u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=640&quality=60'
+        return u.split('?', 1)[0]
     return u
 
 
@@ -73,7 +80,8 @@ def build(env, data, source, label, out, membres_=None, paquets_=None):
     envjs = 'window.SWIPE_ENV=' + json.dumps({'env': env, 'mode': 'simulation', 'source': source, 'label': label}, ensure_ascii=False) + ';'
     datajs = 'window.SWIPE_DATA=' + json.dumps(data, ensure_ascii=False).replace('</', '<\\/') + ';'
     membresjs = 'window.SWIPE_MEMBRES=' + json.dumps(membres_ or membres(), ensure_ascii=False) + ';' + ('window.SWIPE_BUNDLES=' + json.dumps(paquets_) + ';' if paquets_ else '')
-    for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', envjs), ('/*%%DATA%%*/', datajs), ('/*%%MEMBRES%%*/', membresjs)):
+    for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', envjs), ('/*%%DATA%%*/', datajs), ('/*%%MEMBRES%%*/', membresjs),
+                     ('/*%%PHOTOS%%*/', 'window.SWIPE_MINI=' + json.dumps(mini_index(), separators=(',', ':')) + ';')):
         assert html.count(tag) == 1, tag
         html = html.replace(tag, val)
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -84,7 +92,8 @@ def build(env, data, source, label, out, membres_=None, paquets_=None):
 def build_live(envd, membres_, out):
     html = open(os.path.join(HERE, 'src', 'app.html'), encoding='utf-8').read()
     for tag, val in (('/*%%FONTS%%*/', fonts_css()), ('/*%%ENV%%*/', 'window.SWIPE_ENV=' + json.dumps(envd, ensure_ascii=False) + ';'),
-                     ('/*%%DATA%%*/', 'window.SWIPE_DATA=[];'), ('/*%%MEMBRES%%*/', 'window.SWIPE_MEMBRES=' + json.dumps(membres_, ensure_ascii=False) + ';')):
+                     ('/*%%DATA%%*/', 'window.SWIPE_DATA=[];'), ('/*%%MEMBRES%%*/', 'window.SWIPE_MEMBRES=' + json.dumps(membres_, ensure_ascii=False) + ';'),
+                     ('/*%%PHOTOS%%*/', 'window.SWIPE_MINI=' + json.dumps(mini_index(), separators=(',', ':')) + ';')):
         assert html.count(tag) == 1, tag
         html = html.replace(tag, val)
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -93,7 +102,12 @@ def build_live(envd, membres_, out):
 
 
 if __name__ == '__main__':
-    what = sys.argv[1] if len(sys.argv) > 1 else 'test'
+    what = sys.argv[1] if len(sys.argv) > 1 else 'reel'
+    if what in ('test', 'reel') and '--sans-miniatures' not in sys.argv:
+        sys.path.insert(0, os.path.join(HERE, 'tools'))
+        import miniatures
+        miniatures.main()
+    sys.argv = [a for a in sys.argv if a != '--sans-miniatures']
     if what == 'test':
         # test [CHEMIN.json] : avec un export du CRM (fiches « En review » + photos), sinon données de démo.
         # 04/12/2026 : Paul a validé de mettre les vraies fiches « En review » en clair sur le lien Test (dépôt public).

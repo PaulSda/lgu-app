@@ -4,3 +4,4 @@ node_modules/
 
 # Swipe Ultime : e-mails des membres et réglages locaux (jamais dans le dépôt public)
 adresses/supabase/*.local.json
+__pycache__/

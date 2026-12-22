@@ -10,7 +10,8 @@ Appli séparée de l'appli LGU (dossier `adresses/`, ne touche ni `source/` ni l
 ## Ancien mode simulation (avant le 07/12, encore constructible avec `build.py test`)
 Comptes, swipes, matchs et statut « Accepté » sont stockés **dans le navigateur**. **Rien n'est écrit dans Supabase.**
 Swipes des autres membres simulés pour montrer les matchs. Les fiches « En review » sont en clair dans le dépôt (public) : choix validé par Paul le 04/12/2026.
-Photos : servies par le stockage du CRM en version allégée (`/storage/v1/render/image/public/…?width=640`).
+Photos : miniatures pré-générées au build (`adresses/tools/miniatures.py`, lancé par `build.py`) : 640 px de large max, WebP qualité 75, dans `adresses/img/photos/<sha1 court>.webp`, index `adresses/img/photos/index.json`. Servies par GitHub Pages (gratuit, sans quota). Une photo sans miniature (fiche arrivée depuis le dernier build) s'affiche en version d'origine depuis `/storage/v1/object/public/…`. **Ne jamais utiliser la transformation d'images de Supabase** : chaque photo transformée est comptée (100 par mois incluses), dépassement constaté en décembre 2026.
+Rafraîchir la liste des photos du CRM avant un build : requête en lecture `select json_agg(u) from (select unnest(photos_lieu[1:6]) u from restaurants where statut='en_review' and cardinality(photos_lieu)>0) s` → `adresses/data/photos-crm.json`, puis `python3 adresses/build.py reel`.
 Rafraîchir les fiches : export lecture seule du CRM → `data/fiches-en-review.json` → `python3 adresses/build.py test adresses/data/fiches-en-review.json`.
 
 ## Fichiers

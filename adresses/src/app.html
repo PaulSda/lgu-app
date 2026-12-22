@@ -107,6 +107,7 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 .seg button{flex:1;height:38px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:800;font-size:13px}
 .seg button.on{background:var(--ink);color:#fff}
 .item{display:flex;gap:12px;align-items:center;background:var(--papier);border:2px solid var(--ink);border-radius:12px;padding:9px;margin-bottom:10px;box-shadow:0 3px 0 var(--ink)}
+.item .vign img,#match .lieu .vign img{width:100%;height:100%;object-fit:cover;display:block}
 .item .vign{width:58px;height:58px;border-radius:8px;border:2px solid var(--ink);background:#ddd center/cover;flex:none;display:flex;align-items:center;justify-content:center;font:400 8px var(--f-px);text-align:center;overflow:hidden}
 .item .txt{flex:1;min-width:0}
 .item .n{font-weight:900;font-style:italic;font-size:17px;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
@@ -398,6 +399,7 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 /*%%ENV%%*/
 /*%%DATA%%*/
 /*%%MEMBRES%%*/
+/*%%PHOTOS%%*/
 </script>
 <script>
 "use strict";
@@ -407,7 +409,17 @@ nav.bas .pastille{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
    Rien n'est jamais écrit dans Supabase dans ce mode.
    ===================================================================== */
 const ENV = window.SWIPE_ENV || {env:"test",mode:"simulation",source:"demo",label:"TEST · SIMULATION"};
-const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id), photos:(a.photos && a.photos.length) ? a.photos : (a.photo ? [a.photo] : [])}));
+/* Photos des fiches : miniature pré-générée hébergée avec l'appli (img/photos/, 640 px, WebP) si elle existe,
+   sinon l'original du stockage du CRM. Jamais la transformation d’images de Supabase (chaque transformation est comptée par Supabase). */
+const MINI = window.SWIPE_MINI || {};
+const PUBLIC = "/storage/v1/object/public/";
+const allege = u => {
+  if (typeof u !== "string") return u;
+  const i = u.indexOf(PUBLIC); if (i < 0) return u;
+  const c = u.slice(i + PUBLIC.length).split("?")[0];
+  return MINI[c] ? "img/photos/" + MINI[c] : u.slice(0, i) + PUBLIC + c;
+};
+const ADRESSES = (window.SWIPE_DATA || []).map(a => ({...a, id:String(a.id), photos:((a.photos && a.photos.length) ? a.photos : (a.photo ? [a.photo] : [])).map(allege)}));
 const MEMBRES = window.SWIPE_MEMBRES || [];
 const PAR_ID = Object.fromEntries(ADRESSES.map(a => [a.id, a]));
 const LIVE = ENV.mode === "live";
@@ -563,7 +575,6 @@ const DB = {
    - fiches, votes, profils : fonction serveur « swipe » du CRM, qui applique la règle des 3 votes
    L'interface garde le même état local (S) ; chaque action est envoyée au serveur, qui fait foi.
    ===================================================================== */
-const allege = u => typeof u === "string" && u.includes("/storage/v1/object/public/") ? u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + "?width=640&quality=60" : u;
 const CLE_JETON = "lgu-swipe-jeton";   // même session quel que soit le lien
 const jeton = {
   get(){ try { return JSON.parse(localStorage.getItem(CLE_JETON)); } catch(e){ return memoire[CLE_JETON] || null; } },
@@ -660,7 +671,9 @@ let toastT;
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("on"), 2800); }
 function show(id, on=true){ $(id).hidden = !on; }
 function sousTitre(a){ return [a.categorie, a.ville].filter(Boolean).join(" · "); }
-function vignette(a){ const p = vues(a)[0]; return p ? `style="background-image:url('${esc(p)}')"` : `style="background:${couleur(a.categorie)}"`; }
+function vignette(a){ return vues(a).length ? "" : `style="background:${couleur(a.categorie)}"`; }
+// Vignette des listes : <img> chargée seulement quand elle arrive à l'écran, taille fixe (rien ne saute)
+function imgVign(a, t=58){ const p = vues(a)[0]; return p ? `<img src="${esc(p)}" alt="" loading="lazy" decoding="async" width="${t}" height="${t}">` : ""; }
 // Photo choisie par la personne : recadrée en carré 240 px, telle quelle (pas de filtre)
 function lirePhoto(file){
   return new Promise((ok, ko) => {
@@ -762,12 +775,12 @@ let pile = [], historique = [], session = {non:0, bof:0}, occupe = false;
 function melanger(t){ let g = Date.now() % 9973 + 1; for (let i=t.length-1;i>0;i--){ g = (g*16807)%2147483647; const j = g % (i+1); [t[i],t[j]] = [t[j],t[i]]; } }
 const nomInsta = i => String(i).replace(/^@/,"").replace(/^https?:\/\/(www\.)?instagram\.com\//,"").replace(/[/?].*$/,"");
 
-function htmlCarte(a, fond=false){
+function htmlCarte(a, fond=false, sansPhoto=false){
   const autres = DB.ouiDe(a.id).length, ph = vues(a);
   const ligne = [a.prix && `<span>${esc(a.prix)}</span>`, a.note && `<span>★ ${esc(String(a.note).replace(".",","))}${a.avis?` <small style="font-weight:500">(${Number(a.avis).toLocaleString("fr-FR")} avis)</small>`:""}</span>`, a.ville && `<span>📍 ${esc(a.ville)}</span>`].filter(Boolean).join("");
   const maps = lienMaps(a);
   return `<div class="card${fond?" fond":""}" data-id="${esc(a.id)}" data-i="0">
-    <div class="photo${ph.length?"":" vide"}" ${ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
+    <div class="photo${ph.length?"":" vide"}" ${sansPhoto?"":ph.length?`style="background-image:url('${esc(ph[0])}')"`:`style="background:${couleur(a.categorie)}"`}>
       ${ph.length>1 ? `<div class="dots">${ph.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>` : ""}
       ${ph.length?"":`<span>PAS ENCORE<br>DE PHOTO</span>`}
       ${a.categorie||a.demande?`<span class="cats">${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:""}${a.demande?`<span class="cat dem">Demande de plaque${a.proprio?` · ${esc(a.proprio)}`:""}</span>`:""}</span>`:""}
@@ -810,13 +823,12 @@ function rendrePile(){
     d.innerHTML = `<div class="vide-deck"><div class="h1">Plus rien à swiper !</div><p style="margin:0;font-size:15px">Tu as fait le tour des adresses « En review ». Bravo.</p><button class="btn" id="finPile">Voir mes adresses</button></div>`;
     $("#finPile").onclick = () => aller("mes");
   } else {
-    d.innerHTML = visibles.map((a,i) => htmlCarte(a, i < visibles.length-1)).join("");
+    // 3e carte (cachée derrière) : pas de photo ; la 2e affiche la sienne, ce qui précharge la carte suivante
+    d.innerHTML = visibles.map((a,i) => htmlCarte(a, i < visibles.length-1, i < visibles.length-2)).join("");
     const cartes = [...d.querySelectorAll(".card")];
     cartes.forEach((c,i) => { const rang = cartes.length-1-i; c.style.transform = `translateY(${rang*10}px) scale(${1-rang*0.04})`; });
     const top = cartes[cartes.length-1];
     activerGeste(top, decider, (e) => { const r = top.querySelector(".photo").getBoundingClientRect(); if (e.clientY <= r.bottom) photoSuivante(top, e.clientX < r.left + r.width/2 ? -1 : 1); });
-    // précharge les photos suivantes
-    pile.slice(0,4).forEach(a => vues(a).forEach(p => { const i = new Image(); i.src = p; }));
   }
   $("#cpt").textContent = pile.length ? `${pile.length} à swiper` : "";
   const nv = DB.mesVotes().length; $("#cptOui").textContent = nv ? `${nv} vote${nv>1?"s":""}` : "";
@@ -1011,7 +1023,7 @@ const COEUR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5
 function ouvrirMatch(a, autres){
   const moi = DB.moi(); matchCourant = {a, autres};
   $("#matchDuo").innerHTML = avatar(moi) + `<span class="coeur">${COEUR}</span>` + avatar(autres[0]);
-  $("#matchLieu").innerHTML = `<span class="vign" ${vignette(a)}></span><span><b style="font-style:italic;font-weight:900;font-size:18px">${esc(a.nom)}</b><br><small>${esc(sousTitre(a))}</small></span>`;
+  $("#matchLieu").innerHTML = `<span class="vign" ${vignette(a)}>${imgVign(a,64)}</span><span><b style="font-style:italic;font-weight:900;font-size:18px">${esc(a.nom)}</b><br><small>${esc(sousTitre(a))}</small></span>`;
   const noms = autres.map(u=>u.prenom);
   const qui = noms.length===1 ? `<b>${esc(noms[0])}</b>` : noms.slice(0,-1).map(n=>`<b>${esc(n)}</b>`).join(", ") + ` et <b>${esc(noms.at(-1))}</b>`;
   $("#matchPhrase").innerHTML = `Toi et ${qui} avez validé cette adresse. Vous avez bon goût.`;
@@ -1102,7 +1114,7 @@ function rendreSuivi(){
   const NOMS = {cours:"1 ou 2 votes", valide:"Validées team", refuse:"Refusées team"};
   const qui = v => { const u = S.users[v.uid]; return u ? (u.id===S.session ? "Toi" : u.prenom) : "?"; };
   const ligne = x => `<div class="item" style="align-items:flex-start">
-      <span class="vign" ${vignette(x.a)}>${vues(x.a).length?"":esc(x.a.categorie||"")}</span>
+      <span class="vign" ${vignette(x.a)}>${vues(x.a).length?imgVign(x.a):esc(x.a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(x.a.nom)}</div><div class="s">${esc(sousTitre(x.a))}</div>
         <div class="chips" style="margin-top:6px"><span class="chip ${x.oui.length?"vert":""}">✅ ${x.oui.length}/${SEUIL}</span><span class="chip" style="${x.non.length?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}">❌ ${x.non.length}/${SEUIL}</span></div>
         ${x.oui.length ? `<div class="s" style="margin-top:6px"><b>Validé par</b> : ${x.oui.map(v => esc(qui(v)) + (v.type==="tester" ? " (à tester)" : " (connaît)")).join(", ")}</div>` : ""}
@@ -1176,7 +1188,7 @@ function rendrePilotage(){
     corps = `<input class="recherche" id="pilQ" placeholder="Chercher une adresse…" value="${esc(pil.q)}">
       <p class="desc">Chaque changement de statut fait par le Swipe dans le CRM, et les votes qui l'ont déclenché.</p>
       ${J.map(j => { const a = PAR_ID[j.aid], vs = V.filter(v => v.aid === j.aid && v.v !== "bof"); return `<div class="item" style="align-items:flex-start">
-        <span class="vign" ${vignette(a)}></span>
+        <span class="vign" ${vignette(a)}>${imgVign(a)}</span>
         <div class="txt"><div class="n">${esc(a.nom)}</div>
           <div class="s">${esc(STATUT_LIB[j.de]||j.de)} → <b>${esc(STATUT_LIB[j.vers]||j.vers)}</b> · ${esc(ilya(j.t))} · ${esc(nom(j.par))}</div>
           ${vs.map(v => `<div class="s">• ${esc(nom(v.uid))} : ${esc(libVote(v))}${v.com?` « ${esc(v.com)} »`:""}</div>`).join("")}</div></div>`; }).join("") || `<div class="vide-liste">Aucune fiche n'a encore changé de statut.</div>`}`;
@@ -1185,7 +1197,7 @@ function rendrePilotage(){
       .sort((a,b) => Math.max(b.oui.length,b.non.length) - Math.max(a.oui.length,a.non.length));
     corps = `<input class="recherche" id="pilQ" placeholder="Chercher une adresse…" value="${esc(pil.q)}">
       <p class="desc">Fiches « En review » qui ont déjà des votes, les plus proches des 3 en premier.</p>
-      ${F.map(x => `<div class="item" style="align-items:flex-start"><span class="vign" ${vignette(x.a)}></span>
+      ${F.map(x => `<div class="item" style="align-items:flex-start"><span class="vign" ${vignette(x.a)}>${imgVign(x.a)}</span>
         <div class="txt"><div class="n">${esc(x.a.nom)}</div><div class="s">${esc(sousTitre(x.a))}</div>
           <div class="chips"><span class="chip ${x.oui.length?"vert":""}">✅ ${x.oui.length}/${SEUIL}</span><span class="chip" style="${x.non.length?"background:var(--rouge);color:#fff;border-color:var(--rouge)":""}">❌ ${x.non.length}/${SEUIL}</span></div>
           ${[...x.oui, ...x.non].map(v => `<div class="s">• ${esc(nom(v.uid))} : ${esc(libVote(v))}${v.com?` « ${esc(v.com)} »`:""}</div>`).join("")}</div></div>`).join("") || `<div class="vide-liste">Rien en cours.</div>`}`;
@@ -1211,7 +1223,7 @@ function rendreMes(){
     <p class="desc">Toutes tes décisions. Tu peux changer d'avis quand tu veux.</p>
     <div class="seg">${["oui","non","bof"].map(k => `<button data-f="${k}" class="${k===filtreMes?"on":""}">${NOMS[k]} · ${nb(k)}</button>`).join("")}</div>
     ${liste.length ? liste.map(v => { const a = PAR_ID[v.aid], autres = DB.ouiDe(v.aid), st = DB.statut(v.aid); return `<div class="item">
-      <span class="vign" ${vignette(a)}>${vues(a).length?"":esc(a.categorie||"")}</span>
+      <span class="vign" ${vignette(a)}>${vues(a).length?imgVign(a):esc(a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(a.nom)}</div><div class="s">${esc(sousTitre(a))}</div>
         <div class="chips">${v.v==="oui" ? `<span class="chip">${v.type==="tester"?"👀 À tester":"✅ Je connais"}</span>` : ""}${v.v==="non" ? `<span class="chip">${v.motif==="teste_pas_bon"?"👎 Testé, pas bon":"💬 Autre"}</span>` : ""}${st!=="en_review" ? `<span class="chip ${st===STATUT.valide?"vert":""}">${esc(STATUT_LIB[st])}</span>` : ""}${autres.length ? `<span class="chip jaune">❤ aussi ${esc(autres.map(u=>u.prenom).join(", "))}</span>` : ""}</div>
         ${v.v==="non" && v.com ? `<div class="s" style="margin-top:4px">« ${esc(v.com)} »</div>` : ""}</div>
@@ -1238,7 +1250,7 @@ function majPastille(){ const n = DB.matchs().filter(m => m.avecMoi).length; con
 function rendreMatchs(){
   const M = DB.matchs(), avecMoi = M.filter(m => m.avecMoi), autres = M.filter(m => !m.avecMoi);
   const bloc = m => { const t = m.votes.filter(v=>v.type==="tester").length, k = m.votes.length - t; return `<div class="item">
-      <span class="vign" ${vignette(m.a)}>${vues(m.a).length?"":esc(m.a.categorie||"")}</span>
+      <span class="vign" ${vignette(m.a)}>${vues(m.a).length?imgVign(m.a):esc(m.a.categorie||"")}</span>
       <div class="txt"><div class="n">${esc(m.a.nom)}</div><div class="s">${esc(sousTitre(m.a))}</div>
         <div class="chips"><span class="chip">${esc(m.membres.map(u => u.id===S.session ? "Toi" : u.prenom).join(", "))}</span>${k?`<span class="chip">✅ ${k}</span>`:""}${t?`<span class="chip">👀 ${t}</span>`:""}</div></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="nb">${m.membres.length}</span><span class="avatars">${m.membres.slice(0,3).map(u=>avatar(u)).join("")}</span></div></div>`; };
